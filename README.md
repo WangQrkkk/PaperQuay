@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.1.24-2563eb?style=flat-square" alt="Version v0.1.24">
+  <img src="https://img.shields.io/badge/version-v0.1.26-0d9488?style=flat-square" alt="Version v0.1.26">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4b5563?style=flat-square" alt="Windows macOS Linux">
   <img src="https://img.shields.io/badge/built%20with-Electron-47848f?style=flat-square" alt="Electron">
   <img src="https://img.shields.io/badge/frontend-React%20%2B%20TypeScript-0f766e?style=flat-square" alt="React TypeScript">
@@ -49,13 +49,13 @@
 
 ## Latest Update
 
-The v0.1.24 release focuses on review writing, knowledge graph usability, MinerU configuration, library storage migration, and note synchronization polish:
+The **v0.1.26** release brings a major desktop UI refresh, built-in free Microsoft translation, auto title translation, and smoother PDF reading & library interactions:
 
-- Review Word export now handles LaTeX formulas, missing figures, localized section titles, richer references, and inline figure placement from model output.
-- Knowledge graph workflows now include reference syncing, clearer relation controls, edge legends, export tools, and more direct node interactions.
-- MinerU parsing can use a configurable API base URL, making local MinerU deployments easier to use.
-- Library storage folder changes now migrate the existing directory structure and attachment paths into the new location.
-- Reader and notes workflows gained selection-translation highlighting, resizable library navigation, paper-list sorting, and safer note external-update detection.
+- **Refined Desktop UI & Responsive Layout**: Redesigned with a calmer teal visual system (`#0D9488`), unified 42 px tab bar, collapsible sidebar, floating rounded paper canvas, compact 3-column AI pipeline inspector, and improved adaptation for both compact and ultrawide displays while keeping the left workspace rail (`Library / Agent / Review / Graph / Notes`).
+- **Built-in Free Microsoft Translation**: Added a zero-key Microsoft translation provider (with LaTeX formula preservation) alongside OpenAI-compatible models for full-text, paragraph, selection, and title translation.
+- **Auto Title Translation on Import**: Optionally auto-translates newly imported PDF / Zotero titles so the library's `Original / Bilingual / Translated` title switcher works out of the box.
+- **Smoother PDF Reading & Wheel Zoom**: Eliminated unexpected viewport jumps when clicking paragraphs or selections to open translation popovers, and fixed Ctrl+wheel zoom pointer drift and redraw white flashes.
+- **Library & Compatibility Fixes**: Prevented duplicate sibling category names, added visual drag-and-drop preview cards and drop indicators, allowed tokenless self-hosted MinerU endpoints, and improved API/provider compatibility.
 
 ---
 
@@ -171,7 +171,7 @@ These items are implemented in the current desktop app.
 | Notes editor      | Rich text, headings, lists, task lists, code blocks, tables, images, math, highlights, links, component blocks, and slash-style insertions       |
 | Inline note links | `[[note]]` wiki links, `#tag` references, `@paper` references, autocomplete menus, and inline navigation across notes and papers                 |
 | Reader            | PDF reader with MinerU structured block views, region-based linkage, reading heat progress, reading-time recording, and annotation tools         |
-| Translation       | Full-text translation, cached block translations, and selection translation through OpenAI-compatible models                                     |
+| Translation       | Full-text translation, cached block translations, selection translation, and automatic title translation on import via built-in free Microsoft translation or OpenAI-compatible models |
 | Paper overview    | AI-generated screening fields for background, research questions, methods, experiment setup, findings, conclusions, and limitations              |
 | Agent workspace   | Conversation UI with execution traces, tool call cards, paper selection, metadata tools, rename tools, tagging, classification, and summaries    |
 | Zotero import     | Import local Zotero collections, tags, and available PDF attachments from `zotero.sqlite`                                                        |
@@ -299,6 +299,23 @@ These items are planned or still being deepened beyond the completed features ab
 - One-click survey generation and Word / LaTeX research draft generation.
 - Signed macOS release flow for smoother installation and update checks.
 - Optional cloud sync after the local-first model is stable.
+
+---
+
+## Author & Maintainer
+
+**Created & Maintained by [@WangQrkkk](https://github.com/WangQrkkk)**
+
+- GitHub Profile: [https://github.com/WangQrkkk](https://github.com/WangQrkkk)
+- Issues & Feedback: [PaperQuay Issues](https://github.com/WangQrkkk/PaperQuay/issues)
+- Releases & Downloads: [PaperQuay Releases](https://github.com/WangQrkkk/PaperQuay/releases)
+
+### Community Contributors
+
+Thanks to community contributors who have helped make PaperQuay better:
+
+- [@keridone](https://github.com/keridone) — Fixed PDF Ctrl+wheel zoom pointer drift and redraw white-flash handoff ([PR #23](https://github.com/WangQrkkk/PaperQuay/pull/23), `9978367`)
+- [@tang20170020](https://github.com/tang20170020) — Improved Reader Q&A message interaction and retry flow ([PR #16](https://github.com/WangQrkkk/PaperQuay/pull/16))
 
 ---
 

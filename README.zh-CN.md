@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.1.23-2563eb?style=flat-square" alt="Version v0.1.23">
+  <img src="https://img.shields.io/badge/version-v0.1.26-0d9488?style=flat-square" alt="Version v0.1.26">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-4b5563?style=flat-square" alt="Windows macOS Linux">
   <img src="https://img.shields.io/badge/built%20with-Electron-47848f?style=flat-square" alt="Electron">
   <img src="https://img.shields.io/badge/frontend-React%20%2B%20TypeScript-0f766e?style=flat-square" alt="React TypeScript">
@@ -49,13 +49,13 @@
 
 ## 近期更新
 
-v0.1.23 主要优化阅读器稳定性和日常使用体验：
+**v0.1.26** 带来了全新桌面端界面重构、内置免费微软翻译、导入自动译题以及更顺滑的 PDF 阅读与文库交互体验：
 
-- macOS 下改用系统左上角三色窗口按钮，并隐藏重复的自定义窗口控制按钮。
-- 优化 PDF.js 文档清理流程，减少打开、切换和关闭论文时的旧 worker / 渲染任务报错。
-- Agent RAG 回答支持可点击引用标签，可跳转到对应论文结构块或页面。
-- 明确 RAG Top-K 设置含义，并为划词翻译和 PDF 段落翻译浮层提供独立开关。
-- 优化侧边栏问答输入、多会话问答和 Agent 交互细节。
+- **全新桌面端 UI 与多屏适配**：采用更克制柔和的青绿视觉体系（`#0D9488`），整合 42 px 顶部一体化标签栏、可折叠侧栏、悬浮圆角文献画布与紧凑三列 AI 流水线检查器，更好适配小屏与超宽屏，同时保留最左侧工作区切换栏（`文库 / Agent / 综述 / 图谱 / 笔记`）。
+- **内置免费微软翻译**：无需填写 API Key 即可开箱使用免费微软翻译（保留 LaTeX 数学公式），并与 OpenAI 兼容模型并存，支持全文翻译、段落翻译、划词翻译与标题翻译。
+- **导入自动翻译标题**：新增可配置的「导入后自动翻译论文标题」选项，与文库顶部的 `原标题 / 双语 / 译文` 分段切换无缝联动。
+- **更稳定的 PDF 阅读与滚轮缩放**：修复点击文段或划词弹出翻译浮层时的页面位置跳动问题，并合入 Ctrl+滚轮缩放防漂移与重绘防白闪修复。
+- **文库与兼容性修复**：修复同级分类允许重名的问题，补齐文献/分类拖拽时的悬浮卡片与目标提示，放行本地自部署 MinerU 免 Token 访问，并优化多服务商 API 兼容性。
 
 ---
 
@@ -171,7 +171,7 @@ Agent 工作区不是普通聊天框，而是面向文献库操作设计。它�
 | 笔记编辑器 | 支持富文本、标题、列表、任务列表、代码块、表格、图片、数学公式、高亮、链接、组件块和斜杠菜单式插入 |
 | 内联笔记链接 | 支持 `[[笔记]]` 双向链接、`#标签`、`@paper` 文献引用、补全菜单，以及笔记和文献之间的内联跳转 |
 | 阅读器 | 支持 PDF 阅读、MinerU 结构块视图、PDF 区域联动、阅读热力进度、阅读时间记录和批注工具 |
-| 翻译 | 支持全文翻译、块级翻译缓存和划词翻译，模型使用 OpenAI 兼容接口 |
+| 翻译 | 支持内置免费微软翻译（免 API Key）与 OpenAI 兼容模型，覆盖全文翻译、块级缓存、划词翻译与导入自动译题 |
 | 论文概览 | 支持背景、研究问题、方法、实验设置、主要发现、结论和局限等速读概览字段 |
 | Agent 工作区 | 支持对话、执行轨迹、工具调用卡片、文献选择、元数据工具、重命名、打标签、分类和总结 |
 | Zotero 导入 | 支持从 `zotero.sqlite` 导入 Zotero 分类、标签和可用 PDF 附件 |
@@ -299,6 +299,23 @@ PaperQuay 是本地优先。文献库、笔记和本地 RAG 索引保存在 SQLi
 - 支持一键生成综述、Word / LaTeX 草稿等研究写作能力。
 - 完善签名后的 macOS 发布流程，让安装和更新检查更顺畅。
 - 本地优先模型稳定后，再考虑可选云同步。
+
+---
+
+## 作者与维护者
+
+**Created & Maintained by [@WangQrkkk](https://github.com/WangQrkkk)**
+
+- GitHub 主页：[https://github.com/WangQrkkk](https://github.com/WangQrkkk)
+- 问题反馈与建议：[PaperQuay Issues](https://github.com/WangQrkkk/PaperQuay/issues)
+- 版本发布与下载：[PaperQuay Releases](https://github.com/WangQrkkk/PaperQuay/releases)
+
+### 社区贡献者致谢
+
+感谢以下社区贡献者对 PaperQuay 的改进与支持：
+
+- [@keridone](https://github.com/keridone) — 修复 PDF Ctrl+滚轮缩放锚点漂移与重绘白闪问题（[PR #23](https://github.com/WangQrkkk/PaperQuay/pull/23)，`9978367`）
+- [@tang20170020](https://github.com/tang20170020) — 改进阅读器问答消息交互与失败重试体验（[PR #16](https://github.com/WangQrkkk/PaperQuay/pull/16)）
 
 ---
 
