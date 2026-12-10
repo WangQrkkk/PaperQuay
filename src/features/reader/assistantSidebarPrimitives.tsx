@@ -35,7 +35,7 @@ function SectionCard({
         className,
       )}
     >
-      <div className="flex flex-col gap-4 border-b border-slate-200/70 px-5 py-4 xl:flex-row xl:items-start xl:justify-between">
+      <div className="pq-reader-sidebar-card-header flex flex-col gap-4 border-b border-slate-200/70 px-5 py-4 xl:flex-row xl:items-start xl:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2">
             {icon ? (
@@ -51,7 +51,7 @@ function SectionCard({
             </div>
           </div>
         </div>
-        {actions ? <div className="min-w-0 shrink-0 xl:max-w-[58%]">{actions}</div> : null}
+        {actions ? <div className="pq-reader-sidebar-card-actions min-w-0 shrink-0 xl:max-w-[58%]">{actions}</div> : null}
       </div>
       <div className={cn('px-5 py-4', contentClassName)}>{children}</div>
     </section>

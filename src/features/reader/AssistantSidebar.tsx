@@ -3,10 +3,13 @@
   FileText,
   Info,
   Languages,
+  Minus,
   MessageSquare,
   PanelRightOpen,
+  Plus,
   Settings2,
 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocaleText } from '../../i18n/uiLanguage';
 import type {
   Note,
@@ -115,6 +118,26 @@ export interface AssistantSidebarChromeProps {
 
 export type AssistantSidebarProps = AssistantSidebarCoreProps & AssistantSidebarChromeProps;
 
+const SIDEBAR_ZOOM_STORAGE_KEY = 'paperquay.reader.assistantSidebarZoom';
+const SIDEBAR_ZOOM_MIN = 0.8;
+const SIDEBAR_ZOOM_MAX = 1.4;
+const SIDEBAR_ZOOM_STEP = 0.05;
+
+function clampSidebarZoom(value: number) {
+  return Math.min(SIDEBAR_ZOOM_MAX, Math.max(SIDEBAR_ZOOM_MIN, value));
+}
+
+function readStoredSidebarZoom() {
+  try {
+    const storedValue = Number(window.localStorage.getItem(SIDEBAR_ZOOM_STORAGE_KEY));
+    return Number.isFinite(storedValue) && storedValue > 0
+      ? clampSidebarZoom(storedValue)
+      : 1;
+  } catch {
+    return 1;
+  }
+}
+
 function AssistantSidebar({
   activePanel,
   onActivePanelChange,
@@ -189,6 +212,43 @@ function AssistantSidebar({
   onOpenPreferences,
 }: AssistantSidebarProps) {
   const l = useLocaleText();
+  const [sidebarZoom, setSidebarZoom] = useState(readStoredSidebarZoom);
+  const sidebarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_ZOOM_STORAGE_KEY, String(sidebarZoom));
+    } catch {
+      // Keep the zoom usable for this session when storage is unavailable.
+    }
+  }, [sidebarZoom]);
+
+  useEffect(() => {
+    const sidebar = sidebarRef.current;
+    if (!sidebar) return;
+
+    let lastWheelZoomAt = -Infinity;
+    const handleWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey || event.altKey || event.metaKey || !event.deltaY) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const now = performance.now();
+      if (now - lastWheelZoomAt < 70) return;
+      lastWheelZoomAt = now;
+      const step = event.deltaY < 0 ? SIDEBAR_ZOOM_STEP : -SIDEBAR_ZOOM_STEP;
+      setSidebarZoom((current) => clampSidebarZoom(current + step));
+    };
+
+    sidebar.addEventListener('wheel', handleWheel, { capture: true, passive: false });
+    return () => sidebar.removeEventListener('wheel', handleWheel, true);
+  }, []);
+
+  const adjustSidebarZoom = (amount: number) => {
+    setSidebarZoom((current) => clampSidebarZoom(current + amount));
+  };
+  const sidebarZoomPercent = Math.round(sidebarZoom * 100);
 
   const togglePanel = (panel: Exclude<AssistantPanelKey, null>) => {
     onActivePanelChange(activePanel === panel ? null : panel);
@@ -222,15 +282,25 @@ function AssistantSidebar({
   ];
 
   return (
-    <div className="pq-saas-scope pq-reader-assistant paperquay-assistant flex h-full min-h-0 overflow-hidden">
+    <div
+      className="pq-saas-scope pq-reader-assistant paperquay-assistant flex h-full min-h-0 overflow-hidden"
+      ref={sidebarRef}
+    >
       <div
         className={cn(
-          'pq-reader-pane overflow-hidden border-l transition-[width] duration-300 ease-in-out',
+          'pq-reader-pane pq-reader-sidebar-panel overflow-hidden border-l transition-[width] duration-300 ease-in-out',
           !activePanel && 'border-transparent',
         )}
         style={{ width: activePanel ? panelWidth : 0 }}
       >
-        <div className="flex h-full flex-col" style={{ width: panelWidth, minWidth: panelWidth }}>
+        <div
+          className="pq-reader-sidebar-zoomed-content flex h-full flex-col"
+          style={{
+            width: panelWidth / sidebarZoom,
+            minWidth: panelWidth / sidebarZoom,
+            zoom: sidebarZoom,
+          }}
+        >
           <div className="min-h-0 flex-1">
             {activePanel === 'chat' ? (
               <ChatWorkspacePanel
@@ -359,6 +429,44 @@ function AssistantSidebar({
         </div>
 
         <div className="mt-auto flex flex-col items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => adjustSidebarZoom(-SIDEBAR_ZOOM_STEP)}
+            disabled={sidebarZoom <= SIDEBAR_ZOOM_MIN}
+            title={l('缩小侧栏内容', 'Zoom out sidebar')}
+            aria-label={l('缩小侧栏内容', 'Zoom out sidebar')}
+            className="pq-icon-button h-10 w-10 disabled:opacity-40"
+          >
+            <Minus className="h-4 w-4" strokeWidth={1.9} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSidebarZoom(1)}
+            title={l(
+              `侧栏缩放 ${sidebarZoomPercent}%，点击重置，Ctrl+滚轮调整`,
+              `Sidebar zoom ${sidebarZoomPercent}%, click to reset, Ctrl+scroll to adjust`,
+            )}
+            aria-label={l(
+              `重置侧栏缩放，当前 ${sidebarZoomPercent}%`,
+              `Reset sidebar zoom, currently ${sidebarZoomPercent}%`,
+            )}
+            className="pq-icon-button h-10 w-10 text-[10px] font-semibold tabular-nums"
+          >
+            {sidebarZoomPercent}%
+          </button>
+
+          <button
+            type="button"
+            onClick={() => adjustSidebarZoom(SIDEBAR_ZOOM_STEP)}
+            disabled={sidebarZoom >= SIDEBAR_ZOOM_MAX}
+            title={l('放大侧栏内容', 'Zoom in sidebar')}
+            aria-label={l('放大侧栏内容', 'Zoom in sidebar')}
+            className="pq-icon-button h-10 w-10 disabled:opacity-40"
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.9} />
+          </button>
+
           {onDetach && activePanel === 'chat' ? (
             <button
               type="button"

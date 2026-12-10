@@ -1016,12 +1016,12 @@ export function ChatWorkspacePanel({
       <div
         ref={chatRootRef}
         onWheelCapture={handleChatWheelCapture}
-        className="flex min-h-0 min-w-0 flex-1 flex-col"
+        className="pq-reader-sidebar-chat-area flex min-h-0 min-w-0 flex-1 flex-col"
       >
-        <div className="pq-toolbar px-3 py-3 sm:px-4">
+        <div className="pq-toolbar pq-reader-sidebar-chat-toolbar-container shrink-0 px-3 py-3">
           <div
             className={cn(
-              'grid min-h-10 items-center gap-2 sm:gap-3',
+              'pq-reader-sidebar-chat-toolbar grid min-h-10 items-center gap-2',
               workspaceMode
                 ? 'grid-cols-[minmax(0,1fr)_minmax(0,auto)_auto]'
                 : 'grid-cols-[minmax(0,1fr)_auto]',
@@ -1046,7 +1046,7 @@ export function ChatWorkspacePanel({
               pill
             />
 
-            <div className="flex min-w-0 shrink-0 items-center justify-end gap-1.5 sm:gap-2">
+            <div className="pq-reader-sidebar-chat-toolbar-actions flex min-w-0 shrink-0 items-center justify-end gap-1.5">
               {assistantDetached && onAttachAssistant ? (
                 <button
                   type="button"
@@ -1118,7 +1118,7 @@ export function ChatWorkspacePanel({
               shouldStickToBottomRef.current = false;
             }
           }}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-transparent px-4 py-6 sm:px-5"
+          className="pq-reader-sidebar-chat-scroll min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-transparent px-4 py-6"
         >
           {messages.length === 0 ? (
             <div className="flex min-h-full items-center justify-center">
@@ -1136,7 +1136,7 @@ export function ChatWorkspacePanel({
                   )}
                 </p>
 
-                <div className="mt-6 grid gap-2.5 text-left sm:grid-cols-2">
+                <div className="pq-reader-sidebar-chat-suggestions mt-6 grid gap-2.5 text-left">
                   {suggestionPrompts.map((prompt) => (
                     <button
                       key={prompt}
@@ -1435,7 +1435,7 @@ export function ChatWorkspacePanel({
           ) : null}
         </div>
 
-        <div className="border-t border-[var(--pq-border-soft)] bg-transparent px-4 pb-4 pt-3 sm:px-5">
+        <div className="pq-reader-sidebar-chat-composer-footer shrink-0 border-t border-[var(--pq-border-soft)] bg-transparent px-4 pb-4 pt-3">
           <div className="mx-auto w-full max-w-3xl">
           {attachments.length > 0 ? (
             <div className="mb-3 flex flex-wrap gap-2">

@@ -319,91 +319,91 @@ function ReadingStage(props: ReaderWorkspaceProps & { immersiveReading: boolean 
     <div data-tour="linked-reading" className="relative flex min-h-0 flex-1 overflow-hidden">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div ref={layoutRef} className="flex min-h-0 flex-1">
-          <section
-            className="min-h-0 min-w-0 bg-[#eef3f9] transition-all duration-300"
-            style={{
-              width: showDualPane ? `calc(${(leftPaneWidthRatio * 100).toFixed(2)}% - 4px)` : '100%',
-            }}
-          >
-            <PdfViewer
-              source={pdfSource}
-              pdfData={pdfData}
-              scrollPosition={pdfScrollPosition}
-              readingHeatmap={pdfReadingHeatmap}
-              currentPdfName={currentPdfName}
-              defaultSaveDirectory={pdfAnnotationSaveDirectory}
-              originalPdfPath={originalPdfPath}
-              translating={translating}
-              translationProgressCompleted={translationProgressCompleted}
-              translationProgressTotal={translationProgressTotal}
-              hideToolbar={immersiveReading}
-              blocks={blocks}
-              activeBlockId={activeBlockId}
-              hoveredBlockId={hoveredBlockId}
-              activeHighlight={activePdfHighlight}
-              highlightScrollSignal={pdfHighlightSignal}
-              smoothScroll={smoothScroll}
-              active={active}
-              enableReadingHeatmap={enablePdfReadingHeatmap}
-              softPageShadow={softPageShadow}
-              annotations={pdfAnnotations}
-              selectedAnnotationId={activeNoteAnnotationId ?? selectedAnnotationId}
-              onBlockHover={onPdfBlockHover}
-              onBlockSelect={onPdfBlockSelect}
-              onAddBlockToNote={onAddBlockToNote}
-              blockClickOpensQuickActions={readingViewMode === 'pdf-only'}
-              onAnnotationSelect={onSelectAnnotation}
-              onTextSelect={handlePdfTextSelect}
-              onScrollPositionChange={onPdfScrollPositionChange}
-              onReadingHeatmapChange={onPdfReadingHeatmapChange}
-              onSaveSuccess={onPdfAnnotationSaveSuccess}
-            />
-          </section>
+          {readingViewMode !== 'blocks-only' ? (
+            <section
+              className="min-h-0 min-w-0 bg-[#eef3f9] transition-all duration-300"
+              style={{
+                width: showDualPane ? `calc(${(leftPaneWidthRatio * 100).toFixed(2)}% - 4px)` : '100%',
+              }}
+            >
+              <PdfViewer
+                source={pdfSource}
+                pdfData={pdfData}
+                scrollPosition={pdfScrollPosition}
+                readingHeatmap={pdfReadingHeatmap}
+                currentPdfName={currentPdfName}
+                defaultSaveDirectory={pdfAnnotationSaveDirectory}
+                originalPdfPath={originalPdfPath}
+                translating={translating}
+                translationProgressCompleted={translationProgressCompleted}
+                translationProgressTotal={translationProgressTotal}
+                hideToolbar={immersiveReading}
+                blocks={blocks}
+                activeBlockId={activeBlockId}
+                hoveredBlockId={hoveredBlockId}
+                activeHighlight={activePdfHighlight}
+                highlightScrollSignal={pdfHighlightSignal}
+                smoothScroll={smoothScroll}
+                active={active}
+                enableReadingHeatmap={enablePdfReadingHeatmap}
+                softPageShadow={softPageShadow}
+                annotations={pdfAnnotations}
+                selectedAnnotationId={activeNoteAnnotationId ?? selectedAnnotationId}
+                onBlockHover={onPdfBlockHover}
+                onBlockSelect={onPdfBlockSelect}
+                onAddBlockToNote={onAddBlockToNote}
+                blockClickOpensQuickActions={readingViewMode === 'pdf-only'}
+                onAnnotationSelect={onSelectAnnotation}
+                onTextSelect={handlePdfTextSelect}
+                onScrollPositionChange={onPdfScrollPositionChange}
+                onReadingHeatmapChange={onPdfReadingHeatmapChange}
+                onSaveSuccess={onPdfAnnotationSaveSuccess}
+              />
+            </section>
+          ) : null}
 
           {showDualPane ? (
-            <>
-              <div
-                role="separator"
-                aria-orientation="vertical"
-                aria-label={l('调整阅读分栏', 'Resize reading split')}
-                onDoubleClick={onResetLayout}
-                onPointerDown={(event) => {
-                  event.preventDefault();
-                  onStartResize();
-                }}
-                className="group relative z-20 w-2 shrink-0 cursor-col-resize bg-transparent transition-all duration-200"
-              >
-                <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-slate-300/80 transition-all duration-200 group-hover:w-[3px] group-hover:bg-indigo-300" />
-                <div className="absolute left-1/2 top-1/2 h-14 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-300 transition-all duration-200 group-hover:w-1.5 group-hover:bg-indigo-400" />
-              </div>
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={l('调整阅读分栏', 'Resize reading split')}
+              onDoubleClick={onResetLayout}
+              onPointerDown={(event) => {
+                event.preventDefault();
+                onStartResize();
+              }}
+              className="group relative z-20 w-2 shrink-0 cursor-col-resize bg-transparent transition-all duration-200"
+            >
+              <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-slate-300/80 transition-all duration-200 group-hover:w-[3px] group-hover:bg-indigo-300" />
+              <div className="absolute left-1/2 top-1/2 h-14 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-300 transition-all duration-200 group-hover:w-1.5 group-hover:bg-indigo-400" />
+            </div>
+          ) : null}
 
-              <section data-tour="block-translation" className="min-h-0 min-w-0 flex-1 bg-[#f7f9fc] transition-all duration-300">
-                <BlockViewer
-                  blocks={blocks}
-                  mineruPath={mineruPath}
-                  translations={translations}
-                  translationDisplayMode={translationDisplayMode}
-                  translationLanguageLabel={props.translationLanguageLabel}
-                  activeBlockId={activeBlockId}
-                  hoveredBlockId={hoveredBlockId}
-                  scrollSignal={blockScrollSignal}
-                  compactMode={compactReading}
-                  showBlockMeta={showBlockMeta}
-                  hidePageDecorations={hidePageDecorationsInBlockView}
-                  smoothScroll={smoothScroll}
-                  active={active}
-                  translationBusy={translating}
-                  onBlockClick={onBlockClick}
-                  onAddBlockToNote={onAddBlockToNote}
-                  onRetranslateBlock={onRetranslateBlock}
-                  onTranslationDisplayModeChange={props.onTranslationDisplayModeChange}
-                  onTextSelect={handleBlockTextSelect}
-                />
-              </section>
-            </>
-          ) : (
-            <section className="w-0 overflow-hidden opacity-0 transition-all duration-300" />
-          )}
+          {readingViewMode !== 'pdf-only' ? (
+            <section data-tour="block-translation" className="min-h-0 min-w-0 flex-1 bg-[#f7f9fc] transition-all duration-300">
+              <BlockViewer
+                blocks={blocks}
+                mineruPath={mineruPath}
+                translations={translations}
+                translationDisplayMode={translationDisplayMode}
+                translationLanguageLabel={props.translationLanguageLabel}
+                activeBlockId={activeBlockId}
+                hoveredBlockId={hoveredBlockId}
+                scrollSignal={blockScrollSignal}
+                compactMode={compactReading}
+                showBlockMeta={showBlockMeta}
+                hidePageDecorations={hidePageDecorationsInBlockView}
+                smoothScroll={smoothScroll}
+                active={active}
+                translationBusy={translating}
+                onBlockClick={onBlockClick}
+                onAddBlockToNote={onAddBlockToNote}
+                onRetranslateBlock={onRetranslateBlock}
+                onTranslationDisplayModeChange={props.onTranslationDisplayModeChange}
+                onTextSelect={handleBlockTextSelect}
+              />
+            </section>
+          ) : null}
         </div>
       </div>
 

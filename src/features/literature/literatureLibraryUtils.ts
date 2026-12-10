@@ -47,6 +47,7 @@ export function filterDemoPapers(
   demoLibrary: LiteratureLibraryDemoState,
   categoryId: string | null,
   searchQuery: string,
+  tagId: string | null = null,
 ): LiteraturePaper[] {
   const category = demoLibrary.categories.find((item) => item.id === categoryId);
   const query = searchQuery.trim().toLocaleLowerCase();
@@ -61,6 +62,10 @@ export function filterDemoPapers(
     }
 
     if (category && !category.isSystem && !paper.categoryIds.includes(category.id)) {
+      return false;
+    }
+
+    if (tagId && !paper.tags.some((tag) => tag.id === tagId)) {
       return false;
     }
 

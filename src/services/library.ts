@@ -16,6 +16,7 @@ import type {
   LiteratureAttachment,
   LiteratureCategory,
   LiteraturePaper,
+  LiteratureTag,
   MoveCategoryRequest,
   RelocateAttachmentRequest,
   ReorderPapersRequest,
@@ -77,6 +78,18 @@ export async function listLibraryCategories(): Promise<LiteratureCategory[]> {
   } catch (error) {
     throw new Error(toErrorMessage(error, '读取分类失败'));
   }
+}
+
+export async function listLibraryTags(): Promise<LiteratureTag[]> {
+  try {
+    return await invoke<LiteratureTag[]>('library_list_tags');
+  } catch (error) {
+    throw new Error(toErrorMessage(error, '读取文献标签失败'));
+  }
+}
+
+export function recordLibraryPaperRead(paperId: string): Promise<void> {
+  return invoke('library_record_paper_read', { paperId });
 }
 
 export async function createLibraryCategory(

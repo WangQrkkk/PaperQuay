@@ -15,6 +15,21 @@ import {
 } from '../utils/markdown.ts';
 import { joinReadableText } from '../utils/text.ts';
 
+export function mineruApiRequiresToken(apiBaseUrl: string): boolean {
+  const configuredUrl = apiBaseUrl.trim();
+
+  if (!configuredUrl) {
+    return true;
+  }
+
+  try {
+    const { hostname, pathname } = new URL(configuredUrl);
+    return hostname === 'mineru.net' || hostname.endsWith('.mineru.net') || /\/api\/v4\/?$/.test(pathname);
+  } catch {
+    return true;
+  }
+}
+
 function collectTextParts(input: unknown): string[] {
   if (input == null) {
     return [];

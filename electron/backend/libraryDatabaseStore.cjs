@@ -44,6 +44,7 @@ function createSchema(db) {
     CREATE TABLE IF NOT EXISTS papers (
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL,
+      translated_title TEXT,
       year TEXT,
       publication TEXT,
       doi TEXT,
@@ -137,6 +138,11 @@ function createSchema(db) {
     CREATE INDEX IF NOT EXISTS idx_paper_references_paper_id ON paper_references(paper_id);
     CREATE INDEX IF NOT EXISTS idx_paper_references_doi ON paper_references(doi);
   `);
+
+  const paperColumns = db.prepare('PRAGMA table_info(papers)').all();
+  if (!paperColumns.some((column) => column.name === 'translated_title')) {
+    db.exec('ALTER TABLE papers ADD COLUMN translated_title TEXT');
+  }
 
   migrateRepeatedIdListTable(db, 'authors', `
     CREATE TABLE authors (
@@ -311,6 +317,7 @@ function loadLibraryFromDb(db, appPaths, normalizeLibrary) {
     SELECT
       id,
       title,
+      translated_title AS translatedTitle,
       year,
       publication,
       doi,
@@ -500,6 +507,10 @@ function saveLibraryToDb(db, appPaths, normalizeLibrary, library) {
 
   withTransaction(db, () => {
     const referenceCache = loadReferenceRows(db);
+    const lastReadById = new Map(
+      db.prepare('SELECT id, last_read_at FROM papers WHERE last_read_at IS NOT NULL').all()
+        .map((row) => [row.id, row.last_read_at]),
+    );
     clearData(db);
     saveKeyValueTable(db, 'library_settings', normalized.settings);
     saveKeyValueTable(db, 'webdav_settings', normalized.webdav);
@@ -526,6 +537,7 @@ function saveLibraryToDb(db, appPaths, normalizeLibrary, library) {
       INSERT INTO papers (
         id,
         title,
+        translated_title,
         year,
         publication,
         doi,
@@ -542,7 +554,7 @@ function saveLibraryToDb(db, appPaths, normalizeLibrary, library) {
         source,
         sort_order
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     const insertKeyword = db.prepare(`
       INSERT INTO paper_keywords (paper_id, keyword, sort_order)
@@ -595,6 +607,7 @@ function saveLibraryToDb(db, appPaths, normalizeLibrary, library) {
       insertPaper.run(
         paper.id,
         paper.title,
+        paper.translatedTitle ?? null,
         paper.year ?? null,
         paper.publication ?? null,
         paper.doi ?? null,
@@ -602,7 +615,7 @@ function saveLibraryToDb(db, appPaths, normalizeLibrary, library) {
         paper.abstractText ?? null,
         Number(paper.importedAt) || 0,
         Number(paper.updatedAt) || 0,
-        paper.lastReadAt ?? null,
+        Math.max(paper.lastReadAt ?? 0, lastReadById.get(paper.id) ?? 0) || null,
         Number(paper.readingProgress) || 0,
         boolToInteger(paper.isFavorite),
         paper.userNote ?? null,
@@ -697,6 +710,10 @@ function createLibraryDatabaseStore(appPaths, helpers) {
 
     saveSync(library) {
       saveLibraryToDb(db, appPaths, normalizeLibrary, library);
+    },
+    recordPaperRead(paperId, timestamp) {
+      db.prepare('UPDATE papers SET last_read_at = MAX(COALESCE(last_read_at, 0), ?) WHERE id = ?')
+        .run(timestamp, paperId);
     },
 
     saveReferences(paperId, refs) {

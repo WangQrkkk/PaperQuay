@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
 interface LibraryTextInputDialogProps {
@@ -8,6 +8,7 @@ interface LibraryTextInputDialogProps {
   label: string;
   initialValue: string;
   placeholder?: string;
+  suggestions?: string[];
   confirmLabel: string;
   cancelLabel: string;
   busy?: boolean;
@@ -22,6 +23,7 @@ export default function LibraryTextInputDialog({
   label,
   initialValue,
   placeholder,
+  suggestions,
   confirmLabel,
   cancelLabel,
   busy = false,
@@ -30,6 +32,7 @@ export default function LibraryTextInputDialog({
 }: LibraryTextInputDialogProps) {
   const [value, setValue] = useState(initialValue);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const suggestionsId = useId();
 
   useEffect(() => {
     if (!open) {
@@ -81,6 +84,7 @@ export default function LibraryTextInputDialog({
             ref={inputRef}
             value={value}
             placeholder={placeholder}
+            list={suggestions?.length ? suggestionsId : undefined}
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
@@ -93,6 +97,11 @@ export default function LibraryTextInputDialog({
             }}
             className="pq-input h-11 w-full px-3 text-sm placeholder:text-[var(--pq-text-faint)]"
           />
+          {suggestions?.length ? (
+            <datalist id={suggestionsId}>
+              {suggestions.map((suggestion) => <option key={suggestion} value={suggestion} />)}
+            </datalist>
+          ) : null}
         </label>
 
         <div className="mt-5 flex justify-end gap-2">

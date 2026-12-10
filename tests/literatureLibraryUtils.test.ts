@@ -176,7 +176,7 @@ test('filterDemoPapers applies category and search filters', () => {
     categories: [favorites, ai],
     papers: [
       paper({ id: 'p1', title: 'Graph Retrieval', isFavorite: true, categoryIds: [ai.id] }),
-      paper({ id: 'p2', title: 'Visualization', categoryIds: [ai.id] }),
+      paper({ id: 'p2', title: 'Visualization', categoryIds: [ai.id], tags: [{ id: 'method', name: 'method', color: null }] }),
       paper({ id: 'p3', title: 'Other', isFavorite: true }),
     ],
     statusMessage: '',
@@ -184,6 +184,7 @@ test('filterDemoPapers applies category and search filters', () => {
 
   assert.deepEqual(filterDemoPapers(demo, favorites.id, '').map((item) => item.id), ['p1', 'p3']);
   assert.deepEqual(filterDemoPapers(demo, ai.id, 'retrieval').map((item) => item.id), ['p1']);
+  assert.deepEqual(filterDemoPapers(demo, null, '', 'method').map((item) => item.id), ['p2']);
 });
 
 test('reorderPaperList moves an item relative to the target', () => {

@@ -13,13 +13,14 @@ import {
   BookOpenText,
   FilePlus2,
   GripVertical,
+  Languages,
   RefreshCw,
   Search,
   Star,
 } from 'lucide-react';
 import { useAppLocale, useLocaleText } from '../../../i18n/uiLanguage';
 import { useWheelScrollDelegate } from '../../../hooks/useWheelScrollDelegate';
-import type { ListPapersRequest, LiteraturePaper } from '../../../types/library';
+import type { ListPapersRequest, LiteraturePaper, LiteratureTag } from '../../../types/library';
 import type { PdfReadingHeatmap } from '../../../types/reader';
 import {
   loadPaperHistoryMap,
@@ -45,6 +46,8 @@ interface LiteraturePaperListProps {
   loading: boolean;
   working: boolean;
   papers: LiteraturePaper[];
+  tags: LiteratureTag[];
+  selectedTagId: string | null;
   paperStatuses: Record<string, LiteraturePaperListStatus>;
   showReadingHeatmap?: boolean;
   storageDir?: string;
@@ -52,10 +55,13 @@ interface LiteraturePaperListProps {
   searchQuery: string;
   sortBy: LiteraturePaperListSortBy;
   sortDirection: LiteraturePaperListSortDirection;
+  showTranslatedTitles: boolean;
   statusMessage: string;
   error: string;
   onSearchQueryChange: (value: string) => void;
   onSortChange: (sortBy: LiteraturePaperListSortBy, sortDirection: LiteraturePaperListSortDirection) => void;
+  onToggleTranslatedTitles: () => void;
+  onTagChange: (tagId: string | null) => void;
   onImportPdfs: () => void;
   onRefresh: () => void;
   onSelectPaper: (paperId: string) => void;
@@ -81,6 +87,8 @@ export default function LiteraturePaperList({
   loading,
   working,
   papers,
+  tags,
+  selectedTagId,
   paperStatuses,
   showReadingHeatmap = true,
   storageDir = '',
@@ -88,10 +96,13 @@ export default function LiteraturePaperList({
   searchQuery,
   sortBy,
   sortDirection,
+  showTranslatedTitles,
   statusMessage,
   error,
   onSearchQueryChange,
   onSortChange,
+  onToggleTranslatedTitles,
+  onTagChange,
   onImportPdfs,
   onRefresh,
   onSelectPaper,
@@ -128,7 +139,7 @@ export default function LiteraturePaperList({
   const [categoryDraggingPaperId, setCategoryDraggingPaperId] = useState<string | null>(null);
   const [suppressClickPaperId, setSuppressClickPaperId] = useState<string | null>(null);
   const [heatmapRevision, setHeatmapRevision] = useState(0);
-  const manualSortingEnabled = sortBy === 'manual';
+  const manualSortingEnabled = sortBy === 'manual' && !selectedTagId;
   const sortValue = `${sortBy}:${sortDirection}`;
   const heatmapsByPaperId = useMemo(() => {
     if (!showReadingHeatmap || papers.length === 0) {
@@ -432,6 +443,30 @@ export default function LiteraturePaperList({
             />
           </div>
 
+          <button
+            type="button"
+            onClick={onToggleTranslatedTitles}
+            aria-pressed={showTranslatedTitles}
+            className={showTranslatedTitles ? 'pq-button-primary h-9 px-3 text-sm' : 'pq-button h-9 px-3 text-sm'}
+            title={showTranslatedTitles ? l('显示原标题', 'Show original titles') : l('显示译名', 'Show translated titles')}
+          >
+            <Languages className="mr-2 h-4 w-4" strokeWidth={1.9} />
+            {showTranslatedTitles ? l('译名', 'Translated') : l('原标题', 'Original')}
+          </button>
+
+          <select
+            value={selectedTagId ?? ''}
+            onChange={(event) => onTagChange(event.target.value || null)}
+            className="pq-input h-9 w-[148px] px-3 text-sm"
+            aria-label={l('按标签筛选文献', 'Filter by tag')}
+            title={l('按标签筛选文献', 'Filter by tag')}
+          >
+            <option value="">{l('所有标签', 'All Tags')}</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>{tag.name}</option>
+            ))}
+          </select>
+
           <select
             value={sortValue}
             onChange={(event) => {
@@ -454,6 +489,8 @@ export default function LiteraturePaperList({
             <option value="year:asc">{l('出版时间 旧-新', 'Year Old-New')}</option>
             <option value="updatedAt:desc">{l('更新时间 新-旧', 'Updated New-Old')}</option>
             <option value="author:asc">{l('作者 A-Z', 'Author A-Z')}</option>
+            <option value="lastReadAt:desc">{l('最后阅读时间 新旧', 'Last Read New-Old')}</option>
+            <option value="lastReadAt:asc">{l('最后阅读时间 旧新', 'Last Read Old-New')}</option>
           </select>
 
           <button
@@ -598,7 +635,9 @@ export default function LiteraturePaperList({
                           <Star className="h-3.5 w-3.5 shrink-0 text-amber-500 dark:text-amber-200" fill="currentColor" strokeWidth={1.8} />
                         ) : null}
                         <span className="block truncate text-sm font-semibold">
-                          {paper.title}
+                          {showTranslatedTitles && paper.translatedTitle?.trim()
+                            ? paper.translatedTitle
+                            : paper.title}
                         </span>
                       </span>
                       <span className="mt-1 block truncate text-xs text-slate-500 dark:text-[#a0a0a0]">
@@ -637,12 +676,21 @@ export default function LiteraturePaperList({
                       {paper.tags.length > 0 ? (
                         <span className="mt-2 flex flex-wrap gap-1.5">
                           {paper.tags.slice(0, 3).map((tag) => (
-                            <span
+                            <button
                               key={tag.id}
-                              className="rounded-full border border-cyan-300/45 bg-cyan-50 px-2 py-0.5 text-[10px] font-semibold text-cyan-700 dark:border-cyan-300/18 dark:bg-cyan-300/10 dark:text-cyan-100"
+                              type="button"
+                              aria-pressed={selectedTagId === tag.id}
+                              onPointerDown={(event) => event.stopPropagation()}
+                              onKeyDown={(event) => event.stopPropagation()}
+                              onDoubleClick={(event) => event.stopPropagation()}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onTagChange(selectedTagId === tag.id ? null : tag.id);
+                              }}
+                              className="rounded-full border border-cyan-300/45 bg-cyan-50 px-2 py-0.5 text-[10px] font-semibold text-cyan-700 hover:border-cyan-500 aria-pressed:border-cyan-600 dark:border-cyan-300/18 dark:bg-cyan-300/10 dark:text-cyan-100"
                             >
                               {tag.name}
-                            </span>
+                            </button>
                           ))}
                           {paper.tags.length > 3 ? (
                             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-white/[0.06] dark:text-[#a0a0a0]">

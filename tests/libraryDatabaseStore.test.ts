@@ -348,6 +348,14 @@ test('library SQLite store upgrades early author and tag tables with global ids'
     assert.ok(paper);
     assert.equal(paper.authors[0].id, 'author-shared');
     assert.equal(paper.tags[0].id, 'tag-shared');
+    assert.equal(paper.translatedTitle, null);
+    paper.translatedTitle = '译名';
+    store.recordPaperRead(paper.id, 100);
+    store.save(library);
+    const reloadedPaper = store.load().papers.find((item: { id: string }) => item.id === paper.id);
+    assert.equal(reloadedPaper?.title, 'Old Schema Paper');
+    assert.equal(reloadedPaper?.translatedTitle, '译名');
+    assert.equal(reloadedPaper?.lastReadAt, 100);
 
     library.papers.push({
       id: 'paper-new',

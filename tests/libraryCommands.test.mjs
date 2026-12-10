@@ -8,7 +8,18 @@ import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 const { createLibraryCommands } = require('../electron/backend/libraryCommands.cjs');
-const { createLibraryStore } = require('../electron/backend/libraryStore.cjs');
+const { createLibraryStore, sortPapers } = require('../electron/backend/libraryStore.cjs');
+
+test('last-read sorting keeps unread papers after papers that have been opened', () => {
+  const papers = [
+    { id: 'unread', title: 'Unread', lastReadAt: null, sortOrder: 0, authors: [] },
+    { id: 'old', title: 'Old', lastReadAt: 10, sortOrder: 1, authors: [] },
+    { id: 'new', title: 'New', lastReadAt: 20, sortOrder: 2, authors: [] },
+  ];
+
+  assert.deepEqual(sortPapers(papers, { sortBy: 'lastReadAt', sortDirection: 'desc' }).map((paper) => paper.id), ['new', 'old', 'unread']);
+  assert.deepEqual(sortPapers(papers, { sortBy: 'lastReadAt', sortDirection: 'asc' }).map((paper) => paper.id), ['old', 'new', 'unread']);
+});
 
 function createAppPaths() {
   const dataDir = mkdtempSync(path.join(tmpdir(), 'paperquay-library-commands-test-'));

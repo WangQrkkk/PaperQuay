@@ -24,6 +24,7 @@ import {
   extractTextFromMineruBlock,
   extractTranslatableMarkdownFromMineruBlock,
   flattenMineruPages,
+  mineruApiRequiresToken,
   parseMineruMarkdownPages,
   parseMineruPages,
   resolveMineruBlockContentSource,
@@ -1536,7 +1537,7 @@ function DocumentReaderTab({
       return;
     }
 
-    if (!mineruApiToken.trim()) {
+    if (mineruApiRequiresToken(settings.mineruApiBaseUrl) && !mineruApiToken.trim()) {
       onOpenPreferences();
       const message = lRef.current('请先在设置中填写 MinerU API Token', 'Configure the MinerU API token in Settings first');
       setError(message);
@@ -1547,7 +1548,7 @@ function DocumentReaderTab({
 
     setLoading(true);
     setError('');
-    const runningMessage = lRef.current('正在将 PDF 发送到 MinerU 云端解析…', 'Sending the PDF to MinerU cloud parsing...');
+    const runningMessage = lRef.current('正在将 PDF 发送到 MinerU 解析…', 'Sending the PDF to MinerU for parsing...');
     setStatusMessage(runningMessage);
     updateLibraryOperation('mineru', 'running', runningMessage, 20, 100);
 
@@ -2114,6 +2115,16 @@ function DocumentReaderTab({
     resetSelectedExcerptTranslationState();
     setStatusMessage(lRef.current('已清除划词内容', 'Cleared the selected excerpt'));
   }, [resetSelectedExcerptTranslationState]);
+
+  const handleReadingViewModeChange = useCallback(
+    (mode: ReaderViewMode) => {
+      setReadingViewMode(mode);
+      if (mode !== 'pdf-only' && selectedExcerpt?.origin === 'pdf-block') {
+        handleClearSelectedExcerpt();
+      }
+    },
+    [handleClearSelectedExcerpt, selectedExcerpt?.origin],
+  );
 
   useEffect(() => {
     if (
@@ -3806,7 +3817,7 @@ function DocumentReaderTab({
         workspaceStage={workspaceStage}
         onStageChange={setWorkspaceStage}
         readingViewMode={readingViewMode}
-        onReadingViewModeChange={setReadingViewMode}
+        onReadingViewModeChange={handleReadingViewModeChange}
         loading={loading}
         translating={translating}
         translationCancelling={translationCancelling}

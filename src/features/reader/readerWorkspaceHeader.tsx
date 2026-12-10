@@ -100,14 +100,17 @@ function HeaderReadingModeTabs({
       {[
         { key: 'pdf-only' as const, label: l('PDF 阅读', 'PDF Only') },
         { key: 'dual-pane' as const, label: l('双栏对照', 'Dual Pane') },
+        { key: 'blocks-only' as const, label: l('仅解析文本', 'Parsed Text Only') },
       ].map((mode) => {
         const modeIcon =
           mode.key === 'pdf-only' ? (
             <FileText className="h-4 w-4" strokeWidth={1.8} />
           ) : (
-            <Columns2 className="h-4 w-4" strokeWidth={1.8} />
+            mode.key === 'blocks-only'
+              ? <FileJson className="h-4 w-4" strokeWidth={1.8} />
+              : <Columns2 className="h-4 w-4" strokeWidth={1.8} />
           );
-        const shortLabel = mode.key === 'pdf-only' ? 'PDF' : l('\u53cc\u680f', 'Dual');
+        const shortLabel = mode.key === 'pdf-only' ? 'PDF' : mode.key === 'blocks-only' ? l('文本', 'Text') : l('\u53cc\u680f', 'Dual');
 
         return (
           <button
@@ -115,6 +118,8 @@ function HeaderReadingModeTabs({
             type="button"
             onClick={() => onReadingViewModeChange(mode.key)}
             title={mode.label}
+            aria-label={mode.label}
+            aria-pressed={readingViewMode === mode.key}
             className={cn(
               'inline-flex h-9 min-w-9 items-center justify-center gap-2 rounded-[14px] px-2 text-sm font-medium transition-all duration-200 2xl:px-3',
               readingViewMode === mode.key

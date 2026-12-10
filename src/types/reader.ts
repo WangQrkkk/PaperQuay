@@ -403,7 +403,7 @@ export type AssistantPanelKey =
 
 export type WorkspaceStage = "overview" | "reading";
 
-export type ReaderViewMode = "dual-pane" | "pdf-only";
+export type ReaderViewMode = "dual-pane" | "pdf-only" | "blocks-only";
 
 export type TextSelectionSource = "pdf" | "blocks";
 

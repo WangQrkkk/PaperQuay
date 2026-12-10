@@ -59,6 +59,7 @@ export interface LiteratureAttachment {
 export interface LiteraturePaper {
   id: string;
   title: string;
+  translatedTitle?: string | null;
   year: string | null;
   publication: string | null;
   doi: string | null;
@@ -195,6 +196,7 @@ export interface AssignPaperCategoryRequest {
 export interface UpdatePaperRequest {
   paperId: string;
   title?: string | null;
+  translatedTitle?: string | null;
   year?: string | null;
   publication?: string | null;
   doi?: string | null;

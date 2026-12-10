@@ -749,6 +749,24 @@ function buildAcademicTranslationPrompt(options) {
   ].join(' ');
 }
 
+function isQwenMtModel(model) {
+  return /^qwen-mt(?:-|$)/i.test(String(model ?? '').trim());
+}
+
+function requestQwenMt(options, text, timeoutMs) {
+  return openAiChat(
+    { ...options, apiMode: 'chat_completions', temperature: undefined, reasoningEffort: undefined },
+    [{ role: 'user', content: text }],
+    {
+      timeoutMs,
+      translationOptions: {
+        source_lang: options.sourceLanguage || 'auto',
+        target_lang: options.targetLanguage || 'Chinese',
+      },
+    },
+  );
+}
+
 function buildPaperSummaryPrompt(options) {
   const outputLanguage = typeof options.outputLanguage === 'string' && options.outputLanguage.trim()
     ? options.outputLanguage.trim()
@@ -836,14 +854,17 @@ function createAiCommands(context) {
   const commands = {
     async test_openai_compatible_chat({ options }) {
       const startedAt = Date.now();
+      const qwenMt = isQwenMtModel(options.model);
       let data;
 
       try {
-        data = await openAiChat(
-          options,
-          [{ role: 'user', content: 'Reply with OK.' }],
-          { timeoutMs: TEST_MODEL_TIMEOUT_MS },
-        );
+        data = qwenMt
+          ? await requestQwenMt(options, 'Hello.', TEST_MODEL_TIMEOUT_MS)
+          : await openAiChat(
+              options,
+              [{ role: 'user', content: 'Reply with OK.' }],
+              { timeoutMs: TEST_MODEL_TIMEOUT_MS },
+            );
       } catch (error) {
         if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
           throw new Error('模型测试超时：20 秒内没有收到响应。');
@@ -854,7 +875,7 @@ function createAiCommands(context) {
 
       return {
         ok: true,
-        endpoint: completionEndpoint(options),
+        endpoint: completionEndpoint(qwenMt ? { ...options, apiMode: 'chat_completions' } : options),
         model: options.model,
         responseModel: data.model,
         latencyMs: Date.now() - startedAt,
@@ -867,6 +888,10 @@ function createAiCommands(context) {
     },
 
     async translate_text_openai_compatible({ options }) {
+      if (isQwenMtModel(options.model)) {
+        return pickChatText(await requestQwenMt(options, options.text));
+      }
+
       const data = await openAiChat(options, [
         { role: 'system', content: buildAcademicTranslationPrompt(options) },
         { role: 'user', content: options.text },

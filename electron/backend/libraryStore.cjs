@@ -200,6 +200,7 @@ function paperMatches(paper, request, library) {
 
   const haystack = [
     paper.title,
+    paper.translatedTitle,
     paper.year,
     paper.publication,
     paper.doi,
@@ -229,6 +230,10 @@ function sortPapers(papers, request = {}) {
   };
 
   return papers.slice().sort((left, right) => {
+    if (sortBy === 'lastReadAt') {
+      const unreadOrder = Number(left.lastReadAt == null) - Number(right.lastReadAt == null);
+      if (unreadOrder) return unreadOrder;
+    }
     const leftValue = getValue(left);
     const rightValue = getValue(right);
     if (leftValue < rightValue) return sortBy === 'manual' ? -1 : -1 * direction;

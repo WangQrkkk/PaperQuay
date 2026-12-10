@@ -276,7 +276,7 @@ export function loadPaperHistoryMap(): Record<string, PaperHistoryRecord> {
         readingViewMode:
           legacyReadingViewMode === 'pdf-only' || legacyReadingViewMode === 'pdf-annotate'
             ? 'pdf-only'
-            : 'dual-pane',
+            : legacyReadingViewMode === 'blocks-only' ? 'blocks-only' : 'dual-pane',
         selectedQaSessionId,
         pdfScrollPositions: normalizePdfScrollPositions(
           (value as { pdfScrollPositions?: unknown }).pdfScrollPositions,

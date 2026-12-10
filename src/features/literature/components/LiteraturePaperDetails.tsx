@@ -39,6 +39,8 @@ import LiteratureReadingTimeChart from './LiteratureReadingTimeChart';
 interface LiteraturePaperDetailsProps {
   selectedPaper: LiteraturePaper | null;
   saving: boolean;
+  showTranslatedTitles: boolean;
+  onTranslateTitle?: (title: string) => Promise<string>;
   onOpenPaper: (paper: LiteraturePaper) => void;
   onSavePaper: (request: UpdatePaperRequest) => void;
   actionState?: LiteraturePaperTaskState | null;
@@ -49,6 +51,7 @@ interface LiteraturePaperDetailsProps {
 
 interface PaperEditDraft {
   title: string;
+  translatedTitle: string;
   authors: string;
   year: string;
   publication: string;
@@ -241,6 +244,7 @@ function latestReadingHeatmapForPaper(paperId: string | null | undefined): PdfRe
 function draftFromPaper(paper: LiteraturePaper | null): PaperEditDraft {
   return {
     title: paper?.title ?? '',
+    translatedTitle: paper?.translatedTitle ?? '',
     authors: paper?.authors.map((author) => author.name).join(', ') ?? '',
     year: paper?.year ?? '',
     publication: paper?.publication ?? '',
@@ -470,6 +474,8 @@ function TaskStatusPanel({
 export default function LiteraturePaperDetails({
   selectedPaper,
   saving,
+  showTranslatedTitles,
+  onTranslateTitle,
   onOpenPaper,
   onSavePaper,
   actionState,
@@ -482,6 +488,9 @@ export default function LiteraturePaperDetails({
   const rootRef = useRef<HTMLElement | null>(null);
   const handleWheelCapture = useWheelScrollDelegate({ rootRef });
   const [editing, setEditing] = useState(false);
+  const [translatingTitle, setTranslatingTitle] = useState(false);
+  const [titleError, setTitleError] = useState('');
+  const titleRequest = useRef(0);
   const [draft, setDraft] = useState<PaperEditDraft>(() => draftFromPaper(selectedPaper));
   const [activeOverviewKey, setActiveOverviewKey] = useState<OverviewSectionKey>('overview');
   const [readingHeatmap, setReadingHeatmap] = useState<PdfReadingHeatmap | null>(() =>
@@ -489,6 +498,9 @@ export default function LiteraturePaperDetails({
   );
 
   useEffect(() => {
+    titleRequest.current += 1;
+    setTranslatingTitle(false);
+    setTitleError('');
     setEditing(false);
     setDraft(draftFromPaper(selectedPaper));
     setReadingHeatmap(latestReadingHeatmapForPaper(selectedPaper?.id));
@@ -518,6 +530,7 @@ export default function LiteraturePaperDetails({
     onSavePaper({
       paperId: selectedPaper.id,
       title: draft.title.trim() || selectedPaper.title,
+      translatedTitle: inputValue(draft.translatedTitle),
       authors: splitList(draft.authors),
       year: inputValue(draft.year),
       publication: inputValue(draft.publication),
@@ -530,6 +543,38 @@ export default function LiteraturePaperDetails({
       citation: inputValue(draft.citation),
     });
     setEditing(false);
+  };
+
+  const handleTranslateTitle = async () => {
+    const title = draft.title.trim();
+    if (!onTranslateTitle || !title) return;
+
+    const request = ++titleRequest.current;
+    setTranslatingTitle(true);
+    setTitleError('');
+
+    try {
+      const translation = await onTranslateTitle(title);
+      if (request === titleRequest.current) {
+        setDraft((current) => current.title.trim() === title
+          ? { ...current, translatedTitle: translation }
+          : current);
+      }
+    } catch (error) {
+      if (request === titleRequest.current) {
+        setTitleError(error instanceof Error ? error.message : String(error));
+      }
+    } finally {
+      if (request === titleRequest.current) setTranslatingTitle(false);
+    }
+  };
+
+  const toggleEditing = () => {
+    titleRequest.current += 1;
+    setTranslatingTitle(false);
+    setTitleError('');
+    setDraft(draftFromPaper(selectedPaper));
+    setEditing(!editing);
   };
 
   const handleToggleFavorite = () => {
@@ -579,6 +624,38 @@ export default function LiteraturePaperDetails({
               {selectedPaper ? l('已选择文献', 'Selected Paper') : l('未选择', 'No Selection')}
             </div>
           </div>
+          {selectedPaper ? (
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleFavorite}
+                disabled={saving}
+                className={
+                  selectedPaper.isFavorite
+                    ? 'pq-icon-button h-9 w-9 border border-amber-300/70 bg-amber-100 text-amber-700 disabled:opacity-60 dark:border-amber-300/25 dark:bg-amber-300/14 dark:text-amber-200'
+                    : 'pq-icon-button h-9 w-9 border border-[var(--pq-border)] bg-white/65 text-[var(--pq-text-faint)] disabled:opacity-60'
+                }
+                title={selectedPaper.isFavorite ? l('取消收藏', 'Remove from favorites') : l('加入收藏', 'Add to favorites')}
+                aria-label={selectedPaper.isFavorite ? l('取消收藏', 'Remove from favorites') : l('加入收藏', 'Add to favorites')}
+              >
+                <Star className="h-4 w-4" fill={selectedPaper.isFavorite ? 'currentColor' : 'none'} strokeWidth={1.9} />
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleEditing}
+                disabled={saving}
+                className="pq-button px-3 py-2 text-xs"
+              >
+                {editing ? (
+                  <X className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.9} />
+                ) : (
+                  <Pencil className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.9} />
+                )}
+                {editing ? l('取消', 'Cancel') : l('编辑', 'Edit')}
+              </button>
+            </div>
+          ) : null}
         </div>
       </header>
 
@@ -588,44 +665,18 @@ export default function LiteraturePaperDetails({
       >
         {selectedPaper ? (
           <div className="space-y-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="text-lg font-semibold leading-7">{selectedPaper.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-[#a0a0a0]">
-                  {paperAuthors(selectedPaper, locale)}
-                </p>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleToggleFavorite}
-                  disabled={saving}
-                  className={
-                    selectedPaper.isFavorite
-                      ? 'pq-icon-button h-9 w-9 border border-amber-300/70 bg-amber-100 text-amber-700 disabled:opacity-60 dark:border-amber-300/25 dark:bg-amber-300/14 dark:text-amber-200'
-                      : 'pq-icon-button h-9 w-9 border border-[var(--pq-border)] bg-white/65 text-[var(--pq-text-faint)] disabled:opacity-60'
-                  }
-                  title={selectedPaper.isFavorite ? l('取消收藏', 'Remove from favorites') : l('加入收藏', 'Add to favorites')}
-                  aria-label={selectedPaper.isFavorite ? l('取消收藏', 'Remove from favorites') : l('加入收藏', 'Add to favorites')}
-                >
-                  <Star className="h-4 w-4" fill={selectedPaper.isFavorite ? 'currentColor' : 'none'} strokeWidth={1.9} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setEditing((current) => !current)}
-                  disabled={saving}
-                  className="pq-button px-3 py-2 text-xs"
-                >
-                  {editing ? (
-                    <X className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.9} />
-                  ) : (
-                    <Pencil className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.9} />
-                  )}
-                  {editing ? l('取消', 'Cancel') : l('编辑', 'Edit')}
-                </button>
-              </div>
+            <div className="min-w-0">
+              <h2
+                className="line-clamp-3 break-words text-sm font-semibold leading-5"
+                title={showTranslatedTitles && selectedPaper.translatedTitle?.trim() || selectedPaper.title}
+              >
+                {showTranslatedTitles && selectedPaper.translatedTitle?.trim()
+                  ? selectedPaper.translatedTitle
+                  : selectedPaper.title}
+              </h2>
+              <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-[#a0a0a0]" title={paperAuthors(selectedPaper, locale)}>
+                {paperAuthors(selectedPaper, locale)}
+              </p>
             </div>
 
             <div className="space-y-3">
@@ -712,6 +763,28 @@ export default function LiteraturePaperDetails({
                     onChange={(value) => patchDraft({ title: value })}
                   />
                 </label>
+
+                <div>
+                  <label>
+                    <FieldLabel>{l('译名', 'Translated Title')}</FieldLabel>
+                    <TextInput
+                      value={draft.translatedTitle}
+                      onChange={(value) => patchDraft({ translatedTitle: value })}
+                    />
+                  </label>
+                  {onTranslateTitle ? (
+                    <button
+                      type="button"
+                      className="pq-button mt-2 px-3 py-1.5 text-xs"
+                      disabled={saving || translatingTitle || !draft.title.trim()}
+                      onClick={() => void handleTranslateTitle()}
+                    >
+                      <Languages className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.9} />
+                      {translatingTitle ? l('正在翻译…', 'Translating?') : l('翻译标题', 'Translate Title')}
+                    </button>
+                  ) : null}
+                  {titleError ? <p role="alert" className="mt-2 break-words text-xs text-rose-600">{titleError}</p> : null}
+                </div>
 
                 <label>
                   <FieldLabel>{l('作者', 'Authors')}</FieldLabel>
@@ -803,7 +876,7 @@ export default function LiteraturePaperDetails({
                   <button
                     type="button"
                     onClick={handleSave}
-                    disabled={saving}
+                    disabled={saving || translatingTitle}
                     className="pq-button-primary px-4 py-2.5 text-sm disabled:opacity-60"
                   >
                     <Save className="mr-2 h-4 w-4" strokeWidth={1.9} />
@@ -811,10 +884,7 @@ export default function LiteraturePaperDetails({
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setDraft(draftFromPaper(selectedPaper));
-                      setEditing(false);
-                    }}
+                    onClick={toggleEditing}
                     disabled={saving}
                     className="pq-button px-4 py-2.5 text-sm disabled:opacity-60"
                   >

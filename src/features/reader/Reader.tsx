@@ -17,7 +17,8 @@ import {
   type OpenPreferencesEventDetail,
 } from '../../app/appEvents';
 import { selectDirectory } from '../../services/desktop';
-import { listLibraryPapers } from '../../services/library';
+import { listLibraryPapers, recordLibraryPaperRead } from '../../services/library';
+import { translateTextOpenAICompatible } from '../../services/translation';
 import { AppLocaleProvider } from '../../i18n/uiLanguage';
 import { getHomeTabTitle, HOME_TAB_ID, type ReaderTab, useTabsStore } from '../../stores/useTabsStore';
 import {
@@ -289,6 +290,34 @@ function Reader({ workspaceActive = true }: ReaderProps) {
     () => tabs.find((tab) => tab.id === activeTabId) ?? tabs[0],
     [activeTabId, tabs],
   );
+  const activeDocumentId = activeTab?.type === 'reader' ? activeTab.documentId : null;
+
+  useEffect(() => {
+    const prefix = 'native-library:';
+    if (!workspaceActive || !activeDocumentId?.startsWith(prefix)) return;
+
+    void recordLibraryPaperRead(activeDocumentId.slice(prefix.length)).catch((error) => {
+      console.warn('Failed to record the last reading time', error);
+    });
+  }, [activeDocumentId, workspaceActive]);
+
+  const handleTranslateTitle = async (title: string) => {
+    if (!translationModelPreset?.apiKey.trim()) {
+      throw new Error(l('请先在设置中配置翻译模型。', 'Configure a translation model in Settings.'));
+    }
+    const translation = await translateTextOpenAICompatible({
+      baseUrl: translationModelPreset.baseUrl,
+      apiKey: translationModelPreset.apiKey.trim(),
+      model: translationModelPreset.model,
+      apiMode: translationModelPreset.apiMode,
+      ...getModelRuntimeConfig(settings, 'translation'),
+      sourceLanguage: 'auto',
+      targetLanguage: settings.translationTargetLanguage,
+      text: title,
+    });
+    if (!translation.trim()) throw new Error(l('翻译模型未返回译名。', 'The model returned an empty translation.'));
+    return translation.trim();
+  };
 
   const workspaceItemMap = useMemo(() => {
     const itemMap = new Map<string, WorkspaceItem>();
@@ -795,6 +824,8 @@ function Reader({ workspaceActive = true }: ReaderProps) {
               >
                 <LiteratureLibraryView
                   onOpenPaper={handleOpenNativeLibraryPaper}
+                  active={workspaceActive && activeTabId === HOME_TAB_ID}
+                  onTranslateTitle={handleTranslateTitle}
                   mineruCacheDir={settings.mineruCacheDir}
                   autoLoadSiblingJson={settings.autoLoadSiblingJson}
                   showReadingHeatmap={settings.showLibraryReadingHeatmap}

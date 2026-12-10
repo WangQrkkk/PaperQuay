@@ -625,8 +625,8 @@ export function ReaderPreferencesContent({
             description={
               <span>
                 {l(
-                  '配置后可将本地 PDF 发送给 MinerU 并生成结构化 JSON。可前往 ',
-                  'Configure this to send local PDFs to MinerU and generate structured JSON. Visit ',
+                  '连接官方云端时填写 API Token。自建 MinerU 服务可留空 Token 并填写 API Base URL。可前往 ',
+                  'Enter an API token for MinerU Cloud. For a self-hosted server, leave the token empty and set the API Base URL. Visit ',
                 )}
                 <button
                   type="button"
@@ -650,8 +650,8 @@ export function ReaderPreferencesContent({
           <SettingsField
             label={l('MinerU API Base URL', 'MinerU API Base URL')}
             description={l(
-              '留空时使用官方地址 https://mineru.net/api/v4；本地部署 MinerU 时填写兼容的 API 根地址。',
-              'Leave empty to use the official https://mineru.net/api/v4 endpoint. For a local MinerU deployment, enter the compatible API root URL.',
+              '使用官方云端时留空。自建 mineru-api 填写服务地址（如 http://127.0.0.1:8000），PaperQuay 会调用 /file_parse。',
+              'Leave empty for MinerU Cloud. For a self-hosted mineru-api, enter its base URL (e.g. http://127.0.0.1:8000) to use /file_parse.',
             )}
           >
             <SettingsInput

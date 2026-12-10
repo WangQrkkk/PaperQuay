@@ -23,6 +23,7 @@ import {
   importPdfsToLibrary,
   initializeLiteratureLibrary,
   listLibraryCategories,
+  listLibraryTags,
   listLibraryPapers,
   moveLibraryCategory,
   reorderLibraryPapers,
@@ -42,6 +43,7 @@ import type {
   LiteratureCategory,
   LiteraturePaper,
   LiteraturePaperTaskState,
+  LiteratureTag,
   ListPapersRequest,
   UpdatePaperRequest,
 } from '../../types/library';
@@ -105,6 +107,7 @@ import {
 } from './literatureLibraryUtils';
 
 interface LiteratureLibraryViewProps {
+  active?: boolean;
   onOpenPaper: (paper: LiteraturePaper) => void;
   mineruCacheDir?: string;
   autoLoadSiblingJson?: boolean;
@@ -113,6 +116,7 @@ interface LiteratureLibraryViewProps {
   paperActionStates?: Record<string, LiteraturePaperTaskState | null | undefined>;
   onRunMineruParse?: (paper: LiteraturePaper) => void;
   onTranslatePaper?: (paper: LiteraturePaper) => void;
+  onTranslateTitle?: (title: string) => Promise<string>;
   onGenerateSummary?: (paper: LiteraturePaper) => void;
 }
 
@@ -198,6 +202,18 @@ type LiteraturePaperSortBy = NonNullable<ListPapersRequest['sortBy']>;
 type LiteraturePaperSortDirection = NonNullable<ListPapersRequest['sortDirection']>;
 
 const PAPER_SORT_STORAGE_KEY = 'paperquay-literature-paper-sort-v1';
+const TITLE_DISPLAY_STORAGE_KEY = 'paperquay-literature-title-display-v1';
+
+function uniqueLiteratureTags(papers: LiteraturePaper[]): LiteratureTag[] {
+  const tags = new Map<string, LiteratureTag>();
+  for (const paper of papers) {
+    for (const tag of paper.tags) {
+      if (!tags.has(tag.id)) tags.set(tag.id, tag);
+    }
+  }
+  return [...tags.values()].sort((left, right) => left.name.localeCompare(right.name));
+}
+
 const PAPER_SORT_FIELDS: LiteraturePaperSortBy[] = [
   'manual',
   'title',
@@ -228,6 +244,7 @@ function loadPaperSortState(): {
 }
 
 export default function LiteratureLibraryView({
+  active = true,
   onOpenPaper,
   mineruCacheDir = '',
   autoLoadSiblingJson = true,
@@ -236,17 +253,27 @@ export default function LiteratureLibraryView({
   paperActionStates = {},
   onRunMineruParse,
   onTranslatePaper,
+  onTranslateTitle,
   onGenerateSummary,
 }: LiteratureLibraryViewProps) {
   const l = useLocaleText();
   const demoMode = Boolean(demoLibrary);
   const [settings, setSettings] = useState<LibrarySettings | null>(null);
   const [categories, setCategories] = useState<LiteratureCategory[]>([]);
+  const [tags, setTags] = useState<LiteratureTag[]>([]);
   const [papers, setPapers] = useState<LiteraturePaper[]>([]);
   const [paperStatuses, setPaperStatuses] = useState<Record<string, LiteraturePaperListStatus>>({});
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [selectedPaperId, setSelectedPaperId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
+  const [showTranslatedTitles, setShowTranslatedTitles] = useState(() => {
+    try {
+      return localStorage.getItem(TITLE_DISPLAY_STORAGE_KEY) === 'translated';
+    } catch {
+      return false;
+    }
+  });
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [metadataWorking, setMetadataWorking] = useState(false);
@@ -305,14 +332,14 @@ export default function LiteratureLibraryView({
   );
 
   const resolveDemoPapers = useCallback(
-    (nextCategoryId = selectedCategoryId) => {
+    (nextCategoryId = selectedCategoryId, nextTagId = selectedTagId) => {
       if (!demoLibrary) {
         return [];
       }
 
-      return filterDemoPapers(demoLibrary, nextCategoryId, searchQuery);
+      return filterDemoPapers(demoLibrary, nextCategoryId, searchQuery, nextTagId);
     },
-    [demoLibrary, searchQuery, selectedCategoryId],
+    [demoLibrary, searchQuery, selectedCategoryId, selectedTagId],
   );
 
   const showDemoLockedMessage = useCallback(() => {
@@ -383,9 +410,9 @@ export default function LiteratureLibraryView({
   );
 
   const refreshPapers = useCallback(
-    async (nextCategoryId = selectedCategoryId) => {
+    async (nextCategoryId = selectedCategoryId, nextTagId = selectedTagId) => {
       if (demoLibrary) {
-        const nextPapers = resolveDemoPapers(nextCategoryId);
+        const nextPapers = resolveDemoPapers(nextCategoryId, nextTagId);
 
         setPapers(nextPapers);
         setSelectedPaperId((current) => resolveSelectedPaperId(current, nextPapers));
@@ -394,6 +421,7 @@ export default function LiteratureLibraryView({
 
       const nextPapers = await listLibraryPapers({
         categoryId: nextCategoryId,
+        tagId: nextTagId,
         search: searchQuery,
         sortBy: paperSort.sortBy,
         sortDirection: paperSort.sortDirection,
@@ -403,7 +431,7 @@ export default function LiteratureLibraryView({
       setPapers(nextPapers);
       setSelectedPaperId((current) => resolveSelectedPaperId(current, nextPapers));
     },
-    [demoLibrary, paperSort.sortBy, paperSort.sortDirection, resolveDemoPapers, searchQuery, selectedCategoryId],
+    [demoLibrary, paperSort.sortBy, paperSort.sortDirection, resolveDemoPapers, searchQuery, selectedCategoryId, selectedTagId],
   );
 
   const refreshAll = useCallback(async () => {
@@ -412,14 +440,16 @@ export default function LiteratureLibraryView({
 
       setSettings(demoLibrary.settings);
       setCategories(demoLibrary.categories);
+      setTags(uniqueLiteratureTags(demoLibrary.papers));
       setPapers(nextPapers);
       setSelectedPaperId((current) => resolveSelectedPaperId(current, nextPapers));
       setStatusMessage(demoLibrary.statusMessage);
       return;
     }
 
-    const [nextCategories, , allPapers] = await Promise.all([
+    const [nextCategories, nextTags, , allPapers] = await Promise.all([
       listLibraryCategories(),
+      listLibraryTags(),
       refreshPapers(),
       listLibraryPapers({
         sortBy: 'manual',
@@ -429,6 +459,8 @@ export default function LiteratureLibraryView({
     ]);
 
     setCategories(nextCategories);
+    setTags(nextTags);
+    setSelectedTagId((current) => nextTags.some((tag) => tag.id === current) ? current : null);
     void refreshMineruStatusesForPapers(allPapers);
   }, [demoLibrary, refreshMineruStatusesForPapers, refreshPapers, resolveDemoPapers]);
 
@@ -519,6 +551,13 @@ export default function LiteratureLibraryView({
     } catch {
     }
   }, [paperSort]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(TITLE_DISPLAY_STORAGE_KEY, showTranslatedTitles ? 'translated' : 'original');
+    } catch {
+    }
+  }, [showTranslatedTitles]);
 
   useEffect(() => {
     try {
@@ -642,7 +681,7 @@ export default function LiteratureLibraryView({
             demoLibrary.categories.some((category) => category.id === currentCategoryId)
               ? currentCategoryId
               : allCategory?.id ?? demoLibrary.categories[0]?.id ?? null;
-          const nextPapers = filterDemoPapers(demoLibrary, nextSelectedCategoryId, searchQuery);
+          const nextPapers = filterDemoPapers(demoLibrary, nextSelectedCategoryId, searchQuery, selectedTagId);
 
           if (cancelled) {
             return;
@@ -650,6 +689,7 @@ export default function LiteratureLibraryView({
 
           setSettings(demoLibrary.settings);
           setCategories(demoLibrary.categories);
+          setTags(uniqueLiteratureTags(demoLibrary.papers));
           setSelectedCategoryId(nextSelectedCategoryId);
           setPapers(nextPapers);
           setSelectedPaperId(nextPapers[0]?.id ?? null);
@@ -667,6 +707,7 @@ export default function LiteratureLibraryView({
 
         setSettings(snapshot.settings);
         setCategories(snapshot.categories);
+        setTags(uniqueLiteratureTags(snapshot.papers));
         setSelectedCategoryId(allCategory?.id ?? snapshot.categories[0]?.id ?? null);
         setPapers(snapshot.papers);
         setSelectedPaperId(snapshot.papers[0]?.id ?? null);
@@ -772,7 +813,7 @@ export default function LiteratureLibraryView({
   ]);
 
   useEffect(() => {
-    if (loading) {
+    if (loading || !active) {
       return;
     }
 
@@ -785,7 +826,7 @@ export default function LiteratureLibraryView({
     }, 180);
 
     return () => window.clearTimeout(timer);
-  }, [loading, l, refreshPapers]);
+  }, [active, loading, l, refreshPapers]);
 
   const handleSelectCategory = (categoryId: string) => {
     setSelectedCategoryId(categoryId);
@@ -1544,18 +1585,22 @@ export default function LiteratureLibraryView({
   };
 
   const reloadAfterPaperUpdate = async (updatedPaper: LiteraturePaper) => {
-    const [nextCategories, nextPapers] = await Promise.all([
+    const [nextCategories, nextTags] = await Promise.all([
       listLibraryCategories(),
-      listLibraryPapers({
-        categoryId: selectedCategoryId,
-        search: searchQuery,
-        sortBy: paperSort.sortBy,
-        sortDirection: paperSort.sortDirection,
-        limit: 500,
-      }),
+      listLibraryTags(),
     ]);
-
     setCategories(nextCategories);
+    setTags(nextTags);
+    const nextTagId = nextTags.some((tag) => tag.id === selectedTagId) ? selectedTagId : null;
+    setSelectedTagId(nextTagId);
+    const nextPapers = await listLibraryPapers({
+      categoryId: selectedCategoryId,
+      tagId: nextTagId,
+      search: searchQuery,
+      sortBy: paperSort.sortBy,
+      sortDirection: paperSort.sortDirection,
+      limit: 500,
+    });
     setPapers(nextPapers);
     setSelectedPaperId(
       nextPapers.some((paper) => paper.id === updatedPaper.id)
@@ -1687,7 +1732,7 @@ export default function LiteratureLibraryView({
       return;
     }
 
-    if (paperSort.sortBy !== 'manual') {
+    if (paperSort.sortBy !== 'manual' || selectedTagId) {
       setStatusMessage(l('请切换到手动排序后再拖拽调整顺序', 'Switch to manual order before drag-sorting papers'));
       return;
     }
@@ -1917,24 +1962,7 @@ export default function LiteratureLibraryView({
         paperId: tagDialogPaper.id,
         tags: [...existingTags, normalizedTag],
       });
-      const [nextCategories, nextPapers] = await Promise.all([
-        listLibraryCategories(),
-      listLibraryPapers({
-        categoryId: selectedCategoryId,
-        search: searchQuery,
-        sortBy: paperSort.sortBy,
-        sortDirection: paperSort.sortDirection,
-        limit: 500,
-      }),
-      ]);
-
-      setCategories(nextCategories);
-      setPapers(nextPapers);
-      setSelectedPaperId(
-        nextPapers.some((paper) => paper.id === updatedPaper.id)
-          ? updatedPaper.id
-          : nextPapers[0]?.id ?? null,
-      );
+      await reloadAfterPaperUpdate(updatedPaper);
       setTagDialogPaper(null);
       setStatusMessage(l(`已添加标签：${normalizedTag}`, `Added tag: ${normalizedTag}`));
     } catch (nextError) {
@@ -2001,16 +2029,25 @@ export default function LiteratureLibraryView({
           loading={loading}
           working={working}
           papers={papers}
+          tags={tags}
+          selectedTagId={selectedTagId}
           paperStatuses={paperStatuses}
           showReadingHeatmap={showReadingHeatmap}
           storageDir={libraryStorageDir}
           selectedPaper={selectedPaper}
           searchQuery={searchQuery}
+          showTranslatedTitles={showTranslatedTitles}
           sortBy={paperSort.sortBy}
           sortDirection={paperSort.sortDirection}
           statusMessage={statusMessage}
           error={error}
           onSearchQueryChange={setSearchQuery}
+          onToggleTranslatedTitles={() => setShowTranslatedTitles((current) => !current)}
+          onTagChange={(tagId) => {
+            setSelectedTagId(tagId);
+            setError('');
+            if (tagId) setSelectedCategoryId(categories.find((category) => category.systemKey === 'all')?.id ?? null);
+          }}
           onSortChange={(sortBy, sortDirection) => setPaperSort({ sortBy, sortDirection })}
           onImportPdfs={() => void handleImportPdfs()}
           onRefresh={() => void refreshAll()}
@@ -2055,6 +2092,8 @@ export default function LiteratureLibraryView({
       <div data-tour="ai-summary" className="h-full min-h-0 overflow-hidden">
         <LiteraturePaperDetails
           selectedPaper={selectedPaper}
+          showTranslatedTitles={showTranslatedTitles}
+          onTranslateTitle={demoMode ? undefined : onTranslateTitle}
           saving={paperSaving}
           onOpenPaper={onOpenPaper}
           onSavePaper={(request) => void handleSavePaper(request)}
@@ -2312,6 +2351,7 @@ export default function LiteratureLibraryView({
 
       <LibraryTextInputDialog
         open={tagDialogPaper !== null}
+        suggestions={tags.filter((tag) => !tagDialogPaper?.tags.some((existing) => existing.id === tag.id)).map((tag) => tag.name)}
         title={l('添加自定义标签', 'Add Custom Tag')}
         description={
           tagDialogPaper

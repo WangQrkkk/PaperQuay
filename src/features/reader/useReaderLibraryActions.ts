@@ -15,6 +15,7 @@ import {
 } from '../../services/llm';
 import {
   extractTranslatableMarkdownFromMineruBlock,
+  mineruApiRequiresToken,
 } from '../../services/mineru';
 import { resolveSummaryOutputLanguage } from '../../services/summarySource';
 import { translateBlocksOpenAICompatible } from '../../services/translation';
@@ -268,7 +269,7 @@ export function useReaderLibraryActions({
           return;
         }
 
-        if (!mineruApiToken.trim()) {
+        if (mineruApiRequiresToken(settings.mineruApiBaseUrl) && !mineruApiToken.trim()) {
           setPreferredPreferencesSection('mineru');
           setPreferencesOpen(true);
           throw new Error(l('缺少 MinerU API Token', 'MinerU API Token is missing'));

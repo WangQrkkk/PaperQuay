@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { runMineruCloudParse } from '../../services/desktop';
+import { mineruApiRequiresToken } from '../../services/mineru';
 import { resolveSummaryOutputLanguage } from '../../services/summarySource';
 import { buildMineruCachePaths } from '../../utils/mineruCache';
 import {
@@ -91,7 +92,7 @@ export function useReaderLibraryBatchActions({
         return;
       }
 
-      if (!mineruApiToken.trim()) {
+      if (mineruApiRequiresToken(settings.mineruApiBaseUrl) && !mineruApiToken.trim()) {
         if (!auto) {
           setPreferencesOpen(true);
           setError(l('缺少 MinerU API Token', 'MinerU API Token is missing'));

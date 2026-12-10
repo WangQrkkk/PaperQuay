@@ -507,6 +507,16 @@ function createLibraryCommands(context) {
       return attachCategoryCounts(store.load());
     },
 
+    async library_list_tags() {
+      const tags = new Map();
+      for (const paper of store.load().papers) {
+        for (const tag of paper.tags ?? []) {
+          if (!tags.has(tag.id)) tags.set(tag.id, tag);
+        }
+      }
+      return [...tags.values()].sort((left, right) => left.name.localeCompare(right.name));
+    },
+
     async library_create_category({ request }) {
       const library = store.load();
       const name = cleanString(request?.name);
@@ -583,6 +593,10 @@ function createLibraryCommands(context) {
       const library = store.load();
       const limit = Math.max(1, Math.min(1000, request.limit ?? 300));
       return sortPapers(library.papers.filter((paper) => paperMatches(paper, request, library)), request).slice(0, limit);
+    },
+
+    async library_record_paper_read({ paperId }) {
+      store.recordPaperRead(cleanString(paperId), now());
     },
 
     async library_reorder_papers({ request }) {
@@ -710,12 +724,20 @@ function createLibraryCommands(context) {
       const paper = library.papers.find((item) => item.id === request.paperId);
       if (!paper) throw new Error('Paper does not exist');
 
-      for (const key of ['title', 'year', 'publication', 'doi', 'url', 'abstractText', 'userNote', 'aiSummary', 'citation']) {
+      for (const key of ['title', 'translatedTitle', 'year', 'publication', 'doi', 'url', 'abstractText', 'userNote', 'aiSummary', 'citation']) {
         if (request[key] !== undefined) paper[key] = request[key];
       }
       if (request.keywords) paper.keywords = request.keywords.map(cleanString).filter(Boolean);
       if (request.authors) paper.authors = request.authors.map(cleanString).filter(Boolean).map(normalizeAuthor);
-      if (request.tags) paper.tags = request.tags.map(cleanString).filter(Boolean).map(normalizeTag);
+      if (request.tags) {
+        const existingTags = new Map(paper.tags.map((tag) => [tag.name.toLowerCase(), tag]));
+        const nextTags = new Map();
+        for (const name of request.tags.map(cleanString).filter(Boolean)) {
+          const key = name.toLowerCase();
+          if (!nextTags.has(key)) nextTags.set(key, existingTags.get(key) ?? normalizeTag(name));
+        }
+        paper.tags = [...nextTags.values()];
+      }
       if (request.isFavorite != null) paper.isFavorite = Boolean(request.isFavorite);
       paper.updatedAt = now();
 

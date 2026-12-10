@@ -6,10 +6,73 @@ const {
   ensureFile,
   fileNameFromPath,
   hashBytes,
+  id,
   now,
   readRequestJson,
   readZipWithAdm,
 } = require('./utils.cjs');
+
+function parseMineruBaseUrl(apiBaseUrl) {
+  let base;
+  try {
+    base = new URL(apiBaseUrl);
+  } catch {
+    throw new Error('Enter a valid MinerU HTTP(S) base URL');
+  }
+  if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
+    throw new Error('Enter a valid MinerU HTTP(S) base URL');
+  }
+  return base;
+}
+
+async function runLocalMineruParse(options, appPaths, baseUrl, pdfPath, fileName) {
+  const base = baseUrl.href.replace(/\/+$/, '').replace(/\/file_parse$/, '');
+  const timeoutSecs = Math.max(1, options.timeoutSecs ?? 900);
+  const signal = AbortSignal.timeout(timeoutSecs * 1000);
+  const pdf = new Blob([await fsp.readFile(pdfPath)], { type: 'application/pdf' });
+  const form = new FormData();
+  form.append('files', pdf, fileName);
+  form.append('backend', 'pipeline');
+  form.append('parse_method', options.isOcr ? 'ocr' : 'auto');
+  form.append('lang_list', options.language || 'ch');
+  form.append('formula_enable', String(options.enableFormula !== false));
+  form.append('table_enable', String(options.enableTable !== false));
+  form.append('return_md', 'true');
+  form.append('return_middle_json', 'true');
+  form.append('return_content_list', 'true');
+  form.append('return_images', 'true');
+  form.append('response_format_zip', 'true');
+
+  const response = await fetch(`${base}/file_parse`, {
+    method: 'POST',
+    body: form,
+    signal,
+    redirect: 'error',
+  });
+
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 500);
+    throw new Error(`Local MinerU /file_parse HTTP ${response.status}: ${detail || response.statusText}`);
+  }
+
+  const zip = Buffer.from(await response.arrayBuffer());
+  if (zip[0] !== 0x50 || zip[1] !== 0x4b) {
+    throw new Error('Local MinerU did not return the requested ZIP archive');
+  }
+  const dataId = id('mineru-local');
+  const extractDir = options.extractDir || path.join(
+    appPaths.mineruCacheDir,
+    `${path.parse(fileName).name}-${dataId}`,
+  );
+  return {
+    batchId: response.headers.get('x-mineru-task-id') || dataId,
+    dataId,
+    fileName,
+    state: 'done',
+    fullZipUrl: '',
+    ...(await readZipWithAdm(zip, extractDir)),
+  };
+}
 
 function createMineruCommands(context) {
   const { appPaths } = context;
@@ -17,13 +80,22 @@ function createMineruCommands(context) {
   return {
     async run_mineru_cloud_parse({ options }) {
       const token = cleanString(options.apiToken);
-      if (!token) throw new Error('MinerU API Token cannot be empty');
-      const apiBaseUrl = cleanString(options.apiBaseUrl).replace(/\/+$/, '') || MINERU_API_BASE;
+      const customApiBaseUrl = cleanString(options.apiBaseUrl).replace(/\/+$/, '');
+      const apiBaseUrl = customApiBaseUrl || MINERU_API_BASE;
 
       const pdfPath = options.pdfPath;
       await ensureFile(pdfPath);
 
       const fileName = fileNameFromPath(pdfPath);
+      const baseUrl = parseMineruBaseUrl(apiBaseUrl);
+      const cloudApi = baseUrl.hostname === 'mineru.net' || baseUrl.hostname.endsWith('.mineru.net') ||
+        /\/api\/v4\/?$/.test(baseUrl.pathname);
+      if (!cloudApi) {
+        return runLocalMineruParse(options, appPaths, baseUrl, pdfPath, fileName);
+      }
+
+      if (!token) throw new Error('MinerU API Token is required for the cloud API');
+
       const dataId = `paper_reader_${now()}`;
       const uploadUrlEndpoint = `${apiBaseUrl}/file-urls/batch?enable_formula=${options.enableFormula !== false}&enable_table=${options.enableTable !== false}&language=${encodeURIComponent(options.language || 'ch')}`;
       const uploadEnvelope = await readRequestJson(await fetch(uploadUrlEndpoint, {
