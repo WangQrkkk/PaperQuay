@@ -523,6 +523,17 @@ function createLibraryCommands(context) {
       if (!name) throw new Error('Category name cannot be empty');
 
       const parentId = request?.parentId || null;
+      const normalized = name.toLocaleLowerCase();
+      const duplicate = library.categories.find(
+        (item) =>
+          !item.isSystem &&
+          (item.parentId || null) === parentId &&
+          cleanString(item.name).toLocaleLowerCase() === normalized,
+      );
+      if (duplicate) {
+        throw new Error(`分类“${name}”已存在，请使用其他名称`);
+      }
+
       const category = {
         id: id('cat'),
         name,
@@ -545,8 +556,40 @@ function createLibraryCommands(context) {
       if (!category) throw new Error('Category does not exist');
       if (category.isSystem) throw new Error('System categories cannot be modified');
 
-      if (request.name != null && cleanString(request.name)) category.name = cleanString(request.name);
-      if (request.parentId !== undefined) category.parentId = request.parentId || null;
+      const nextName =
+        request.name != null && cleanString(request.name)
+          ? cleanString(request.name)
+          : category.name;
+      const nextParentId =
+        request.parentId !== undefined ? (request.parentId || null) : (category.parentId || null);
+
+      if (nextParentId === category.id) {
+        throw new Error('不能将分类移动到自身下方');
+      }
+
+      let cursorParentId = nextParentId;
+      while (cursorParentId) {
+        if (cursorParentId === category.id) {
+          throw new Error('不能将分类移动到其子分类下方');
+        }
+        const parentNode = library.categories.find((item) => item.id === cursorParentId);
+        cursorParentId = parentNode?.parentId || null;
+      }
+
+      const normalized = nextName.toLocaleLowerCase();
+      const duplicate = library.categories.find(
+        (item) =>
+          !item.isSystem &&
+          item.id !== category.id &&
+          (item.parentId || null) === nextParentId &&
+          cleanString(item.name).toLocaleLowerCase() === normalized,
+      );
+      if (duplicate) {
+        throw new Error(`分类“${nextName}”已存在，请使用其他名称`);
+      }
+
+      category.name = nextName;
+      category.parentId = nextParentId;
       if (request.sortOrder != null) category.sortOrder = request.sortOrder;
       category.updatedAt = now();
 

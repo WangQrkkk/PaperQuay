@@ -1,4 +1,4 @@
-import { Database, Folder, FolderOpen, Star } from 'lucide-react';
+import { BookOpen, Clock3, Folder, FolderOpen, Inbox, Star } from 'lucide-react';
 import type {
   LiteratureCategory,
   LiteraturePaper,
@@ -52,17 +52,25 @@ export function flattenCategories(categories: LiteratureCategory[]): FlatLiterat
 
 export function categoryIcon(category: LiteratureCategory) {
   if (category.systemKey === 'favorites') {
-    return <Star className="h-4 w-4" strokeWidth={1.8} />;
+    return <Star className="h-[15px] w-[15px]" strokeWidth={1.8} />;
+  }
+
+  if (category.systemKey === 'recent') {
+    return <Clock3 className="h-[15px] w-[15px]" strokeWidth={1.8} />;
+  }
+
+  if (category.systemKey === 'uncategorized') {
+    return <Inbox className="h-[15px] w-[15px]" strokeWidth={1.8} />;
   }
 
   if (category.isSystem) {
-    return <Database className="h-4 w-4" strokeWidth={1.8} />;
+    return <BookOpen className="h-[15px] w-[15px]" strokeWidth={1.8} />;
   }
 
   return category.parentId ? (
-    <Folder className="h-4 w-4" strokeWidth={1.8} />
+    <Folder className="h-[15px] w-[15px]" strokeWidth={1.8} />
   ) : (
-    <FolderOpen className="h-4 w-4" strokeWidth={1.8} />
+    <FolderOpen className="h-[15px] w-[15px]" strokeWidth={1.8} />
   );
 }
 

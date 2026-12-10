@@ -187,6 +187,7 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   highlightSelectionTranslation: true,
   enablePdfParagraphTranslationPopover: true,
   autoTranslateSelection: false,
+  autoTranslateImportedTitles: true,
   smoothScroll: true,
   compactReading: false,
   showBlockMeta: true,
@@ -217,6 +218,8 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   summarySourceMode: 'mineru-markdown',
   summaryOutputLanguage: 'follow-ui',
   qaSourceMode: 'mineru-markdown',
+  translationProvider: 'microsoft-free',
+  selectionTranslationProvider: 'microsoft-free',
   translationSourceLanguage: 'English',
   translationTargetLanguage: 'Chinese',
   translationDisplayMode: 'translated',
@@ -763,6 +766,7 @@ export function normalizeReaderSettings(value?: Partial<ReaderSettings> | null):
     enableSelectionTranslation: merged.enableSelectionTranslation !== false,
     highlightSelectionTranslation: merged.highlightSelectionTranslation !== false,
     enablePdfParagraphTranslationPopover: merged.enablePdfParagraphTranslationPopover !== false,
+    autoTranslateImportedTitles: merged.autoTranslateImportedTitles !== false,
     mineruApiBaseUrl: merged.mineruApiBaseUrl?.trim() ?? '',
     translationBatchSize: clampTranslationBatchSize(merged.translationBatchSize),
     translationConcurrency: clampTranslationConcurrency(merged.translationConcurrency),
@@ -783,6 +787,10 @@ export function normalizeReaderSettings(value?: Partial<ReaderSettings> | null):
       merged.agentModelPresetId?.trim() ||
       DEFAULT_SETTINGS.reviewModelPresetId,
     summaryOutputLanguage: merged.summaryOutputLanguage?.trim() || 'follow-ui',
+    translationProvider:
+      merged.translationProvider === 'openai' ? 'openai' : 'microsoft-free',
+    selectionTranslationProvider:
+      merged.selectionTranslationProvider === 'openai' ? 'openai' : 'microsoft-free',
     translationDisplayMode:
       merged.translationDisplayMode === 'original' || merged.translationDisplayMode === 'bilingual'
         ? merged.translationDisplayMode

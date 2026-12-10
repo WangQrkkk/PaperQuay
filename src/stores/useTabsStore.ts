@@ -70,7 +70,7 @@ export const REVIEW_TAB_ID = 'review';
 export const GRAPH_TAB_ID = 'graph';
 
 export function getHomeTabTitle(locale: 'zh-CN' | 'en-US') {
-  return locale === 'en-US' ? 'My Library' : '我的文库';
+  return locale === 'en-US' ? 'Library' : '文库';
 }
 
 function createHomeTab(title = getHomeTabTitle('zh-CN')): LibraryTab {

@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import {
   BookOpenText,
+  CheckCircle2,
   Cloud,
   Database,
   FolderOpen,
   Languages,
   Library,
+  Loader2,
   RefreshCw,
   Settings2,
   Sparkles,
@@ -13,8 +16,9 @@ import clsx from 'clsx';
 
 import { openExternalUrl } from '../../services/desktop';
 import { resolveSummaryOutputLanguage } from '../../services/summarySource';
+import { translateTextMicrosoftFree } from '../../services/translation';
 import type { LibraryImportMode, LibrarySettings } from '../../types/library';
-import type { ReaderSettings } from '../../types/reader';
+import type { ReaderSettings, TranslationProvider } from '../../types/reader';
 import {
   buildLanguageOptions,
   buildQaSourceOptions,
@@ -256,6 +260,56 @@ export function ReaderPreferencesContent({
   const canTriggerTranslate = Boolean(onTranslate);
   const canCancelTranslate = Boolean(onCancelTranslate);
   const canClearTranslations = Boolean(onClearTranslations);
+  const [msTestBusy, setMsTestBusy] = useState(false);
+  const [msTestResult, setMsTestResult] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const handleTestMicrosoftTranslate = async () => {
+    setMsTestBusy(true);
+    setMsTestResult(null);
+    try {
+      const sample = 'PaperQuay supports free Microsoft translation with $E = mc^2$.';
+      const output = await translateTextMicrosoftFree({
+        sourceLanguage: 'English',
+        targetLanguage: settings.translationTargetLanguage,
+        text: sample,
+      });
+      setMsTestResult({
+        ok: true,
+        text: output || l('连接成功，但返回为空', 'Connected, empty output'),
+      });
+    } catch (error) {
+      setMsTestResult({
+        ok: false,
+        text: error instanceof Error ? error.message : String(error),
+      });
+    } finally {
+      setMsTestBusy(false);
+    }
+  };
+
+  const translationProviderOptions: Array<{
+    value: TranslationProvider;
+    title: string;
+    description: string;
+  }> = [
+    {
+      value: 'microsoft-free',
+      title: l('微软免费翻译（免 Key）', 'Microsoft Free (No Key)'),
+      description: l(
+        '类似 Zotero 翻译，免配置 API Key、自动保护 LaTeX 公式、快速免费。',
+        'Like Zotero Translate: no API key needed, protects LaTeX formulas, fast and free.',
+      ),
+    },
+    {
+      value: 'openai',
+      title: l('AI 大模型（OpenAI 兼容）', 'AI Model (OpenAI-Compatible)'),
+      description: l(
+        '使用你在「AI 模型」中配置的模型预设，适合高精度学术润色。',
+        'Uses your configured preset in AI Models for high-nuance academic translation.',
+      ),
+    },
+  ];
+
   const activeLibrarySettings = librarySettings ?? DEFAULT_LIBRARY_SETTINGS;
   const updateLibrarySetting = <Key extends keyof LibrarySettings>(
     key: Key,
@@ -934,6 +988,129 @@ export function ReaderPreferencesContent({
       {activeSection === 'translation' ? (
         <>
           <SettingsField
+            label={l('翻译引擎', 'Translation Engine')}
+            description={l(
+              '可分别为全文/标题翻译与划词翻译选择微软免费翻译（免 API Key，类似 Zotero）或自定义 AI 大模型。',
+              'Choose Microsoft Free Translate (no API key, Zotero-style) or your OpenAI-compatible AI model independently for full-document and selection translation.',
+            )}
+          >
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <div className="text-xs font-medium text-[var(--pq-text-muted)]">
+                  {l('全文、单段与标题翻译引擎', 'Document, Block & Title Engine')}
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {translationProviderOptions.map((option) => {
+                    const selected = settings.translationProvider === option.value;
+                    return (
+                      <button
+                        key={`doc-${option.value}`}
+                        type="button"
+                        onClick={() => onSettingChange('translationProvider', option.value)}
+                        className={clsx(
+                          'flex flex-col items-start rounded-[12px] p-3 text-left transition-all duration-[180ms]',
+                          selected
+                            ? 'bg-[var(--pq-accent-soft)] ring-1 ring-[var(--pq-accent-border-strong)]'
+                            : 'bg-[var(--pq-surface-2)] hover:bg-[var(--pq-hover)]',
+                        )}
+                      >
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <span
+                            className={clsx(
+                              'text-[13px] font-semibold',
+                              selected ? 'text-[var(--pq-accent)]' : 'text-[var(--pq-text)]',
+                            )}
+                          >
+                            {option.title}
+                          </span>
+                          {selected ? (
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--pq-accent)]" strokeWidth={2} />
+                          ) : null}
+                        </div>
+                        <span className="mt-1 text-[11.5px] leading-5 text-[var(--pq-text-muted)]">
+                          {option.description}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-medium text-[var(--pq-text-muted)]">
+                  {l('划词翻译引擎', 'Selection Translation Engine')}
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {translationProviderOptions.map((option) => {
+                    const selected = settings.selectionTranslationProvider === option.value;
+                    return (
+                      <button
+                        key={`sel-${option.value}`}
+                        type="button"
+                        onClick={() => onSettingChange('selectionTranslationProvider', option.value)}
+                        className={clsx(
+                          'flex flex-col items-start rounded-[12px] p-3 text-left transition-all duration-[180ms]',
+                          selected
+                            ? 'bg-[var(--pq-accent-soft)] ring-1 ring-[var(--pq-accent-border-strong)]'
+                            : 'bg-[var(--pq-surface-2)] hover:bg-[var(--pq-hover)]',
+                        )}
+                      >
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <span
+                            className={clsx(
+                              'text-[13px] font-semibold',
+                              selected ? 'text-[var(--pq-accent)]' : 'text-[var(--pq-text)]',
+                            )}
+                          >
+                            {option.title}
+                          </span>
+                          {selected ? (
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--pq-accent)]" strokeWidth={2} />
+                          ) : null}
+                        </div>
+                        <span className="mt-1 text-[11.5px] leading-5 text-[var(--pq-text-muted)]">
+                          {option.description}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void handleTestMicrosoftTranslate()}
+                  disabled={msTestBusy}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--pq-accent-soft)] px-3.5 text-xs font-semibold text-[var(--pq-accent)] transition-all duration-[180ms] hover:bg-[var(--pq-accent-bg-hover)] disabled:opacity-50"
+                >
+                  {msTestBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
+                  ) : (
+                    <Languages className="h-3.5 w-3.5" strokeWidth={2} />
+                  )}
+                  {msTestBusy
+                    ? l('正在测试微软翻译...', 'Testing Microsoft Translate...')
+                    : l('测试微软免费翻译', 'Test Microsoft Translate')}
+                </button>
+                {msTestResult ? (
+                  <span
+                    className={clsx(
+                      'max-w-full truncate rounded-full px-3 py-1 text-xs',
+                      msTestResult.ok
+                        ? 'bg-[var(--pq-success-bg)] text-[var(--pq-success)]'
+                        : 'bg-[var(--pq-error-bg)] text-[var(--pq-error)]',
+                    )}
+                    title={msTestResult.text}
+                  >
+                    {msTestResult.text}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          </SettingsField>
+
+          <SettingsField
             label={l('翻译体验', 'Translation Experience')}
             description={l(
               '配置语言方向、自动划词翻译和文档级翻译操作。',
@@ -985,6 +1162,16 @@ export function ReaderPreferencesContent({
                 'Full-document translation is executed in batches by structured blocks and cached in the current document session.',
               )}
             </div>
+
+            <ToggleRow
+              title={l('导入文献时自动翻译标题', 'Auto-Translate Titles on Import')}
+              description={l(
+                '新增 PDF 或同步 Zotero 文献后，自动使用当前翻译引擎（默认微软免费翻译）生成译名，与文库「原标题 / 双语 / 译文」切换联动。',
+                'Automatically translate paper titles after importing PDFs or syncing from Zotero using the active translation engine (Microsoft Free by default) for Original / Bilingual / Translated library views.',
+              )}
+              checked={settings.autoTranslateImportedTitles}
+              onChange={(checked) => onSettingChange('autoTranslateImportedTitles', checked)}
+            />
 
             <ToggleRow
               title={l('启用划词翻译浮层', 'Enable Selection Translation Popover')}

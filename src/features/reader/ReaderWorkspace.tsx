@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react
 import { Minimize2 } from 'lucide-react';
 import BlockViewer from '../blocks/BlockViewer';
 import PdfViewer from '../pdf/PdfViewer';
+import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { useLocaleText } from '../../i18n/uiLanguage';
 import { ReaderWorkspaceOverview } from './readerWorkspaceOverview';
 import { ReaderWorkspaceHeader } from './readerWorkspaceHeader';
@@ -255,6 +256,8 @@ function ReadingStage(props: ReaderWorkspaceProps & { immersiveReading: boolean 
     active,
   } = props;
   const showDualPane = readingViewMode === 'dual-pane';
+  const readingLayoutWidth = useContainerWidth(layoutRef, 1100);
+  const stackDualPaneVertically = showDualPane && readingLayoutWidth < 680;
   const matchesCurrentDocument = useCallback(
     (paperId?: string | null) => {
       const value = paperId?.trim();
@@ -318,13 +321,17 @@ function ReadingStage(props: ReaderWorkspaceProps & { immersiveReading: boolean 
   return (
     <div data-tour="linked-reading" className="relative flex min-h-0 flex-1 overflow-hidden">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div ref={layoutRef} className="flex min-h-0 flex-1">
+        <div ref={layoutRef} className={stackDualPaneVertically ? 'flex min-h-0 flex-1 flex-col' : 'flex min-h-0 flex-1'}>
           {readingViewMode !== 'blocks-only' ? (
             <section
-              className="min-h-0 min-w-0 bg-[#eef3f9] transition-all duration-300"
-              style={{
-                width: showDualPane ? `calc(${(leftPaneWidthRatio * 100).toFixed(2)}% - 4px)` : '100%',
-              }}
+              className="min-h-0 min-w-0 bg-[var(--pq-bg-secondary)] transition-all duration-300"
+              style={
+                stackDualPaneVertically
+                  ? { height: '50%', width: '100%' }
+                  : {
+                      width: showDualPane ? `calc(${(leftPaneWidthRatio * 100).toFixed(2)}% - 4px)` : '100%',
+                    }
+              }
             >
               <PdfViewer
                 source={pdfSource}
@@ -363,24 +370,28 @@ function ReadingStage(props: ReaderWorkspaceProps & { immersiveReading: boolean 
           ) : null}
 
           {showDualPane ? (
-            <div
-              role="separator"
-              aria-orientation="vertical"
-              aria-label={l('调整阅读分栏', 'Resize reading split')}
-              onDoubleClick={onResetLayout}
-              onPointerDown={(event) => {
-                event.preventDefault();
-                onStartResize();
-              }}
-              className="group relative z-20 w-2 shrink-0 cursor-col-resize bg-transparent transition-all duration-200"
-            >
-              <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-slate-300/80 transition-all duration-200 group-hover:w-[3px] group-hover:bg-indigo-300" />
-              <div className="absolute left-1/2 top-1/2 h-14 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-300 transition-all duration-200 group-hover:w-1.5 group-hover:bg-indigo-400" />
-            </div>
+            stackDualPaneVertically ? (
+              <div className="h-1.5 shrink-0 border-y border-[var(--pq-border)] bg-[var(--pq-surface-2)]" />
+            ) : (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label={l('调整阅读分栏', 'Resize reading split')}
+                onDoubleClick={onResetLayout}
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  onStartResize();
+                }}
+                className="group relative z-20 w-2 shrink-0 cursor-col-resize bg-transparent transition-all duration-200"
+              >
+                <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[var(--pq-border)] transition-all duration-200 group-hover:w-[3px] group-hover:bg-[var(--pq-accent)]" />
+                <div className="absolute left-1/2 top-1/2 h-14 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--pq-border-strong)] transition-all duration-200 group-hover:w-1.5 group-hover:bg-[var(--pq-accent)]" />
+              </div>
+            )
           ) : null}
 
           {readingViewMode !== 'pdf-only' ? (
-            <section data-tour="block-translation" className="min-h-0 min-w-0 flex-1 bg-[#f7f9fc] transition-all duration-300">
+            <section data-tour="block-translation" className="min-h-0 min-w-0 flex-1 bg-[var(--pq-bg-primary)] transition-all duration-300">
               <BlockViewer
                 blocks={blocks}
                 mineruPath={mineruPath}
@@ -511,7 +522,7 @@ function ReaderWorkspace(props: ReaderWorkspaceProps) {
   }, [active, immersiveReading]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[linear-gradient(180deg,#f8fafc,#f1f5f9)] dark:bg-[linear-gradient(180deg,#0f1a2e,#0c1525)]">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-bg-primary)]">
       {!immersiveReading ? (
         <ReaderWorkspaceHeader
           sourceLabel={sourceLabel}
@@ -540,7 +551,7 @@ function ReaderWorkspace(props: ReaderWorkspaceProps) {
       ) : null}
 
       {error ? (
-        <div className="border-b border-rose-200 bg-rose-50 px-6 py-3 text-sm text-rose-600 dark:border-rose-400/30 dark:bg-rose-400/10 dark:text-rose-400">
+        <div className="border-b border-rose-500/25 bg-[var(--pq-error-bg)] px-4 py-2.5 text-sm text-[var(--pq-error)] sm:px-6">
           {error}
         </div>
       ) : null}
@@ -576,7 +587,7 @@ function ReaderWorkspace(props: ReaderWorkspaceProps) {
         <button
           type="button"
           onClick={() => setImmersiveReading(false)}
-          className="fixed bottom-14 right-5 z-[120] inline-flex h-10 items-center gap-2 rounded-2xl border border-slate-200 bg-white/92 px-3 text-sm font-medium text-slate-700 shadow-[0_14px_34px_rgba(15,23,42,0.16)] backdrop-blur-xl transition hover:bg-white dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:text-[var(--pq-text)] dark:hover:bg-[var(--pq-surface-2)]"
+          className="pq-button fixed bottom-12 right-5 z-[120] h-9 px-3.5 text-xs shadow-[var(--pq-shadow-dialog)] backdrop-blur-xl sm:text-sm"
           title={l('退出沉浸', 'Exit Immersive')}
           aria-label={l('退出沉浸', 'Exit Immersive')}
         >
@@ -593,11 +604,11 @@ function ReaderWorkspace(props: ReaderWorkspaceProps) {
         />
       ) : null}
 
-      <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200/80 bg-white/70 px-6 py-2.5 text-xs text-slate-500 backdrop-blur-xl dark:border-white/10 dark:bg-[var(--pq-bg-primary)] dark:text-[var(--pq-text-faint)]">
+      <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--pq-border)] bg-[var(--pq-surface-1)]/90 px-4 py-2 text-[11.5px] text-[var(--pq-text-muted)] backdrop-blur-xl sm:px-5">
         <div className="min-w-0 truncate">
           {loading || translating ? statusMessage || l('正在处理中...', 'Processing...') : statusMessage}
         </div>
-        <div className="hidden items-center gap-4 lg:flex">
+        <div className="hidden shrink-0 items-center gap-4 lg:flex text-[var(--pq-text-faint)]">
           <span>{activeBlockSummary}</span>
           <span>{l('单击预览，双击进入阅读', 'Single-click to preview, double-click to read')}</span>
           <span>Ctrl + {l('滚轮缩放', 'Scroll to zoom')}</span>

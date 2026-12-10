@@ -18,7 +18,10 @@ import {
   mineruApiRequiresToken,
 } from '../../services/mineru';
 import { resolveSummaryOutputLanguage } from '../../services/summarySource';
-import { translateBlocksOpenAICompatible } from '../../services/translation';
+import {
+  translateBlocksMicrosoftFree,
+  translateBlocksOpenAICompatible,
+} from '../../services/translation';
 import type {
   OpenAICompatibleModelListResult,
   OpenAICompatibleTestResult,
@@ -429,7 +432,9 @@ export function useReaderLibraryActions({
 
   const runLibraryItemTranslation = useCallback(
     async (item: WorkspaceItem) => {
-      if (!translationModelPreset?.apiKey.trim() || !translationModelPreset.baseUrl.trim()) {
+      const useMicrosoftFree = settings.translationProvider === 'microsoft-free';
+
+      if (!useMicrosoftFree && (!translationModelPreset?.apiKey.trim() || !translationModelPreset.baseUrl.trim())) {
         setPreferredPreferencesSection('models');
         setPreferencesOpen(true);
         const message = l('请先配置可用的翻译模型', 'Configure an available translation model first');
@@ -534,14 +539,14 @@ export function useReaderLibraryActions({
         }
 
         const result = await translateBlocksBestEffort({
-          apiKey: translationModelPreset.apiKey.trim(),
-          apiMode: translationModelPreset.apiMode,
-          baseUrl: translationModelPreset.baseUrl,
+          apiKey: translationModelPreset?.apiKey.trim() ?? '',
+          apiMode: translationModelPreset?.apiMode,
+          baseUrl: translationModelPreset?.baseUrl ?? '',
           batchSize,
           blocks: blocksToTranslate,
           concurrency,
           existingTranslations: resumedTranslations,
-          model: translationModelPreset.model,
+          model: translationModelPreset?.model ?? '',
           onProgress: async (progress) => {
             setLibraryTranslationSnapshots((current) => ({
               ...current,
@@ -587,7 +592,14 @@ export function useReaderLibraryActions({
           sourceLanguage: settings.translationSourceLanguage,
           targetLanguage: settings.translationTargetLanguage,
           temperature: getModelRuntimeConfig(settings, 'translation').temperature,
-          translateBatch: translateBlocksOpenAICompatible,
+          translateBatch: useMicrosoftFree
+            ? (options) =>
+                translateBlocksMicrosoftFree({
+                  sourceLanguage: options.sourceLanguage,
+                  targetLanguage: options.targetLanguage,
+                  blocks: options.blocks,
+                })
+            : translateBlocksOpenAICompatible,
         });
         const translations = result.translations;
 

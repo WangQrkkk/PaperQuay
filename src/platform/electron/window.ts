@@ -1,7 +1,9 @@
-export function getCurrentWindow() {
-  if (!window.paperquay?.window) {
-    throw new Error('PaperQuay Electron window bridge is not available');
-  }
+const fallbackWindow = {
+  async minimize() {},
+  async toggleMaximize() {},
+  async close() {},
+};
 
-  return window.paperquay.window;
+export function getCurrentWindow() {
+  return window.paperquay?.window ?? fallbackWindow;
 }

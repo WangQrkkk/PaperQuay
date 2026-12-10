@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Database, FolderOpen, RefreshCw, X } from 'lucide-react';
 
 import { useWheelScrollDelegate } from '../../../hooks/useWheelScrollDelegate';
@@ -50,15 +51,17 @@ function Toggle({
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={[
-        'relative h-7 w-12 rounded-full transition',
+        'relative h-6 w-11 shrink-0 rounded-full transition',
         checked ? 'bg-[var(--pq-accent)]' : 'bg-[var(--pq-surface-3)]',
       ].join(' ')}
     >
       <span
         className={[
-          'absolute top-1 h-5 w-5 rounded-full bg-white shadow transition',
+          'absolute top-1 h-4 w-4 rounded-full bg-white shadow transition',
           checked ? 'left-6' : 'left-1',
         ].join(' ')}
       />
@@ -84,28 +87,47 @@ export default function LibrarySettingsDialog({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const handleWheelCapture = useWheelScrollDelegate({ rootRef: panelRef });
 
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !saving) {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose, open, saving]);
+
   if (!open || !settings) {
     return null;
   }
 
   const patch = (partial: Partial<LibrarySettings>) => onChange({ ...settings, ...partial });
 
-  return (
-    <div className="fixed inset-0 z-[82] flex items-center justify-center bg-slate-950/42 px-4 py-6 backdrop-blur-sm dark:bg-black/56">
+  const dialog = (
+    <div
+      className="fixed inset-0 z-[82] flex items-center justify-center bg-slate-950/50 px-3 py-4 backdrop-blur-sm sm:px-4 sm:py-6 dark:bg-black/62"
+      onMouseDown={() => {
+        if (!saving) onClose();
+      }}
+    >
       <div
         ref={panelRef}
         onWheelCapture={handleWheelCapture}
-        className="flex max-h-[min(720px,calc(100vh-32px))] w-[min(820px,calc(100vw-32px))] flex-col overflow-hidden rounded-[var(--pq-radius-lg)] border border-[var(--pq-border)] bg-[var(--pq-surface-1)] text-[var(--pq-text)] shadow-[var(--pq-shadow-dialog)]"
+        onMouseDown={(event) => event.stopPropagation()}
+        className="flex max-h-[min(740px,calc(100vh-24px))] w-[min(820px,calc(100vw-24px))] flex-col overflow-hidden rounded-[var(--pq-radius-lg)] border border-[var(--pq-border)] bg-[var(--pq-surface-1)] text-[var(--pq-text)] shadow-[var(--pq-shadow-dialog)]"
       >
-        <header className="flex items-start justify-between gap-4 border-b border-[var(--pq-border)] px-6 py-5">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--pq-text-faint)]">
+        <header className="flex items-start justify-between gap-4 border-b border-[var(--pq-border)] px-4 py-4 sm:px-6 sm:py-5">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--pq-text-faint)]">
               {l('文库设置', 'Library Settings')}
             </div>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight">
+            <h2 className="mt-1 text-lg font-semibold tracking-tight sm:text-2xl">
               {l('本地文献与 Zotero 导入', 'Local Library and Zotero Import')}
             </h2>
-            <p className="mt-2 text-sm leading-6 text-[var(--pq-text-muted)]">
+            <p className="mt-1.5 text-xs leading-5 text-[var(--pq-text-muted)] sm:text-sm sm:leading-6">
               {l(
                 '这里配置 PaperQuay 自己的文献库，也可以把 Zotero 本地分类和 PDF 导入为本地分类。',
                 'Configure PaperQuay’s native library and import Zotero local collections and PDFs as native categories.',
@@ -117,7 +139,7 @@ export default function LibrarySettingsDialog({
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="pq-icon-button h-10 w-10 shrink-0 border border-[var(--pq-border)] bg-[var(--pq-surface-1)] disabled:opacity-60"
+            className="pq-icon-button h-9 w-9 shrink-0 border border-[var(--pq-border)] bg-[var(--pq-surface-1)] disabled:opacity-60"
             aria-label={l('关闭', 'Close')}
           >
             <X className="h-4 w-4" strokeWidth={1.9} />
@@ -126,7 +148,7 @@ export default function LibrarySettingsDialog({
 
         <div
           data-wheel-scroll-target
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain px-6 py-5"
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain px-4 py-4 sm:px-6 sm:py-5"
         >
           <section className="pq-card p-4">
             <SettingLabel
@@ -136,18 +158,18 @@ export default function LibrarySettingsDialog({
                 'When import mode is copy or move, PDFs are placed here. Keep-path mode does not copy files.',
               )}
             />
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <input
                 value={settings.storageDir}
                 onChange={(event) => patch({ storageDir: event.target.value })}
-                className="pq-input h-11 min-w-0 flex-1 px-3 text-sm"
+                className="pq-input h-10 min-w-[180px] flex-1 px-3 text-sm"
               />
               <button
                 type="button"
                 onClick={onSelectStorageDir}
-                className="pq-button h-11 px-3 text-sm"
+                className="pq-button h-10 shrink-0 px-3 text-sm"
               >
-                <FolderOpen className="mr-2 h-4 w-4" strokeWidth={1.9} />
+                <FolderOpen className="h-4 w-4" strokeWidth={1.9} />
                 {l('选择', 'Choose')}
               </button>
             </div>
@@ -161,27 +183,27 @@ export default function LibrarySettingsDialog({
                 'Choose the Zotero data directory containing zotero.sqlite. Import reads the Zotero collection tree and imports PDFs into the native library.',
               )}
             />
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <input
                 value={settings.zoteroLocalDataDir}
                 onChange={(event) => patch({ zoteroLocalDataDir: event.target.value })}
                 placeholder={l('例如 C:\\Users\\Lenovo\\Zotero', 'Example: C:\\Users\\Lenovo\\Zotero')}
-                className="pq-input h-11 min-w-0 flex-1 px-3 text-sm"
+                className="pq-input h-10 min-w-[180px] flex-1 px-3 text-sm"
               />
               <button
                 type="button"
                 onClick={onDetectZoteroDir}
-                className="pq-button h-11 px-3 text-sm"
+                className="pq-button h-10 shrink-0 px-3 text-sm"
               >
-                <RefreshCw className="mr-2 h-4 w-4" strokeWidth={1.9} />
+                <RefreshCw className="h-4 w-4" strokeWidth={1.9} />
                 {l('自动检测', 'Detect')}
               </button>
               <button
                 type="button"
                 onClick={onSelectZoteroDir}
-                className="pq-button h-11 px-3 text-sm"
+                className="pq-button h-10 shrink-0 px-3 text-sm"
               >
-                <FolderOpen className="mr-2 h-4 w-4" strokeWidth={1.9} />
+                <FolderOpen className="h-4 w-4" strokeWidth={1.9} />
                 {l('选择', 'Choose')}
               </button>
             </div>
@@ -189,9 +211,9 @@ export default function LibrarySettingsDialog({
               type="button"
               onClick={onImportZotero}
               disabled={saving}
-              className="pq-button-primary mt-3 h-11 px-4 text-sm disabled:opacity-60"
+              className="pq-button-primary mt-3 h-10 px-4 text-sm disabled:opacity-60"
             >
-              <Database className="mr-2 h-4 w-4" strokeWidth={1.9} />
+              <Database className="h-4 w-4" strokeWidth={1.9} />
               {l('导入 Zotero 分类和 PDF', 'Import Zotero Collections and PDFs')}
             </button>
           </section>
@@ -208,10 +230,10 @@ export default function LibrarySettingsDialog({
               type="button"
               onClick={onEnrichAllMetadata}
               disabled={saving || metadataWorking}
-              className="pq-button mt-3 h-11 px-4 text-sm text-[var(--pq-accent)] disabled:opacity-60"
+              className="pq-button mt-3 h-10 px-4 text-sm text-[var(--pq-accent)] disabled:opacity-60"
             >
               <RefreshCw
-                className={metadataWorking ? 'mr-2 h-4 w-4 animate-spin' : 'mr-2 h-4 w-4'}
+                className={metadataWorking ? 'h-4 w-4 animate-spin' : 'h-4 w-4'}
                 strokeWidth={1.9}
               />
               {metadataWorking
@@ -261,7 +283,7 @@ export default function LibrarySettingsDialog({
             </div>
           </section>
 
-          <section className="pq-card grid gap-4 p-4 md:grid-cols-[1fr_260px]">
+          <section className="pq-card grid items-center gap-4 p-4 md:grid-cols-[1fr_240px]">
             <SettingLabel
               title={l('导入文件处理方式', 'Import File Handling')}
               description={l(
@@ -272,7 +294,7 @@ export default function LibrarySettingsDialog({
             <select
               value={settings.importMode}
               onChange={(event) => patch({ importMode: event.target.value as LibraryImportMode })}
-              className="pq-input h-11 px-3 text-sm"
+              className="pq-input h-10 px-3 text-sm"
             >
               <option value="copy">{l('复制到文献库文件夹', 'Copy into library folder')}</option>
               <option value="move">{l('移动到文献库文件夹', 'Move into library folder')}</option>
@@ -291,7 +313,7 @@ export default function LibrarySettingsDialog({
             <input
               value={settings.fileNamingRule}
               onChange={(event) => patch({ fileNamingRule: event.target.value })}
-              className="pq-input mt-3 h-11 w-full px-3 font-mono text-sm"
+              className="pq-input mt-3 h-10 w-full px-3 font-mono text-sm"
             />
           </section>
 
@@ -353,12 +375,12 @@ export default function LibrarySettingsDialog({
           </section>
         </div>
 
-        <footer className="flex items-center justify-end gap-2 border-t border-[var(--pq-border)] px-6 py-4">
+        <footer className="flex items-center justify-end gap-2 border-t border-[var(--pq-border)] px-4 py-3.5 sm:px-6 sm:py-4">
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="pq-button px-4 py-2.5 text-sm disabled:opacity-60"
+            className="pq-button h-9 px-4 text-sm disabled:opacity-60"
           >
             {l('取消', 'Cancel')}
           </button>
@@ -366,7 +388,7 @@ export default function LibrarySettingsDialog({
             type="button"
             onClick={onSave}
             disabled={saving}
-            className="pq-button-primary px-5 py-2.5 text-sm disabled:opacity-60"
+            className="pq-button-primary h-9 px-5 text-sm disabled:opacity-60"
           >
             {saving ? l('正在保存...', 'Saving...') : l('保存设置', 'Save Settings')}
           </button>
@@ -374,4 +396,6 @@ export default function LibrarySettingsDialog({
       </div>
     </div>
   );
+
+  return typeof document === 'undefined' ? dialog : createPortal(dialog, document.body);
 }

@@ -142,11 +142,11 @@ export function PdfViewerToolbar({
 
   return (
     <div className={cn(
-      'border-b border-slate-200/80 bg-white/78 px-4 py-3 backdrop-blur-xl dark:border-white/10 dark:bg-[var(--pq-bg-primary)]',
+      'border-b border-[var(--pq-border)] bg-[var(--pq-surface-1)]/92 px-3 py-2 backdrop-blur-xl',
       hideToolbar && 'hidden',
     )}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-1 dark:border-white/10 dark:bg-[var(--pq-surface-1)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--pq-border)] bg-[var(--pq-surface-2)] p-0.5">
           {toolbarTools.map((item) => (
             <button
               key={item.key}
@@ -175,13 +175,13 @@ export function PdfViewerToolbar({
               title={getToolLabel(item.key)}
               aria-label={getToolLabel(item.key)}
               className={cn(
-                'inline-flex h-10 w-10 items-center justify-center rounded-xl border text-slate-500 transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-55',
+                'inline-flex h-8 w-8 items-center justify-center rounded-lg border text-[var(--pq-text-muted)] transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45',
                 ((item.key === 'select' && editorTool === 'none') ||
                   (item.key !== 'select' &&
                     item.key !== 'highlight' &&
                     editorTool === item.key))
-                  ? 'border-indigo-200 bg-white text-indigo-600 shadow-[0_8px_18px_rgba(79,70,229,0.12)] dark:border-indigo-400/30 dark:bg-[var(--pq-surface-2)] dark:text-indigo-400 dark:shadow-[0_8px_18px_rgba(79,70,229,0.18)]'
-                  : 'border-transparent bg-transparent hover:border-slate-200 hover:bg-white hover:text-slate-800 dark:hover:border-white/15 dark:hover:bg-[var(--pq-surface-2)] dark:hover:text-[var(--pq-text)]',
+                  ? 'border-[var(--pq-accent-border)] bg-[var(--pq-surface-1)] text-[var(--pq-accent)] shadow-[var(--pq-shadow-sm)]'
+                  : 'border-transparent bg-transparent hover:border-[var(--pq-border)] hover:bg-[var(--pq-surface-1)] hover:text-[var(--pq-text)]',
               )}
             >
               {item.icon}
@@ -189,7 +189,7 @@ export function PdfViewerToolbar({
           ))}
         </div>
 
-        <div className="inline-flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white/86 px-2.5 py-2 dark:border-white/10 dark:bg-[var(--pq-surface-1)]">
+        <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--pq-border)] bg-[var(--pq-surface-2)]/80 px-2 py-1">
           <div className="flex items-center gap-1.5">
             {PDF_ANNOTATION_COLOR_PRESETS.map((preset) => {
               const colorValue = getPdfAnnotationColorValue(preset, activeColorTool);
@@ -202,10 +202,10 @@ export function PdfViewerToolbar({
                   type="button"
                   onClick={() => onAnnotationToolColorChange(activeColorTool, colorValue)}
                   className={cn(
-                    'h-6 w-6 rounded-full border-2 transition-all duration-200',
+                    'h-5 w-5 rounded-full border-2 transition-all duration-150',
                     active
-                      ? 'scale-110 border-slate-900 shadow-[0_0_0_2px_rgba(255,255,255,0.9)] dark:border-[var(--pq-text)] dark:shadow-[0_0_0_2px_rgba(255,255,255,0.12)]'
-                      : 'border-white hover:scale-105 hover:border-slate-300 dark:border-[var(--pq-border)] dark:hover:border-[var(--pq-border-strong)]',
+                      ? 'scale-110 border-[var(--pq-text)] ring-2 ring-[var(--pq-surface-1)]'
+                      : 'border-[var(--pq-surface-1)] hover:scale-105 hover:border-[var(--pq-border-strong)]',
                   )}
                   style={{ backgroundColor: colorValue }}
                   title={colorLabel}
@@ -215,8 +215,8 @@ export function PdfViewerToolbar({
             })}
           </div>
           <label
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-600 transition hover:border-slate-300 hover:bg-white dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:text-[var(--pq-text-muted)] dark:hover:border-white/15 dark:hover:bg-[var(--pq-surface-2)]"
-            title={l('Custom color', 'Custom color')}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--pq-border)] bg-[var(--pq-surface-1)] px-2 py-0.5 text-[11px] font-medium text-[var(--pq-text-muted)] transition hover:border-[var(--pq-border-strong)] hover:text-[var(--pq-text)]"
+            title={l('自定义颜色', 'Custom color')}
           >
             <input
               type="color"
@@ -225,40 +225,40 @@ export function PdfViewerToolbar({
               className="sr-only"
             />
             <span
-              className="h-4 w-4 rounded-full border border-white shadow-sm"
+              className="h-3.5 w-3.5 rounded-full border border-[var(--pq-border)]"
               style={{ backgroundColor: activeToolColor }}
             />
-            {l('Custom', 'Custom')}
+            <span className="hidden sm:inline">{l('自定义', 'Custom')}</span>
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500 dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:text-[var(--pq-text-faint)]">
-            {l(`Page ${currentPage}/${Math.max(pageCount, 1)}`, `Page ${currentPage}/${Math.max(pageCount, 1)}`)}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="pq-chip h-7 px-2.5 text-[11.5px] font-medium tabular-nums">
+            {l(`${currentPage}/${Math.max(pageCount, 1)} 页`, `P.${currentPage}/${Math.max(pageCount, 1)}`)}
           </div>
-          <div className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500 dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:text-[var(--pq-text-faint)]">
+          <div className="pq-chip h-7 px-2.5 text-[11.5px] font-medium tabular-nums">
             {zoomLabel}
           </div>
           <button
             type="button"
             onClick={() => onScrollToPage(Math.max(0, currentPage - 2))}
-            className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-2 text-slate-600 transition-all duration-200 hover:bg-slate-50 dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:text-[var(--pq-text-muted)] dark:hover:bg-[var(--pq-surface-2)]"
-            title={l('Previous page', 'Previous page')}
+            className="pq-icon-button h-8 w-8 border border-[var(--pq-border)] bg-[var(--pq-surface-1)]"
+            title={l('上一页', 'Previous page')}
           >
             <ChevronLeft className="h-4 w-4" strokeWidth={1.9} />
           </button>
           <button
             type="button"
             onClick={() => onScrollToPage(Math.min(Math.max(pageCount - 1, 0), currentPage))}
-            className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-2 text-slate-600 transition-all duration-200 hover:bg-slate-50 dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:text-[var(--pq-text-muted)] dark:hover:bg-[var(--pq-surface-2)]"
-            title={l('Next page', 'Next page')}
+            className="pq-icon-button h-8 w-8 border border-[var(--pq-border)] bg-[var(--pq-surface-1)]"
+            title={l('下一页', 'Next page')}
           >
             <ChevronRight className="h-4 w-4" strokeWidth={1.9} />
           </button>
           <button
             type="button"
             onClick={onZoomOut}
-            className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-2 text-slate-600 transition-all duration-200 hover:bg-slate-50 dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:text-[var(--pq-text-muted)] dark:hover:bg-[var(--pq-surface-2)]"
+            className="pq-icon-button h-8 w-8 border border-[var(--pq-border)] bg-[var(--pq-surface-1)]"
             title={l('缩小', 'Zoom out')}
           >
             <ZoomOut className="h-4 w-4" strokeWidth={1.8} />
@@ -266,7 +266,7 @@ export function PdfViewerToolbar({
           <button
             type="button"
             onClick={onZoomIn}
-            className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-2 text-slate-600 transition-all duration-200 hover:bg-slate-50 dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:text-[var(--pq-text-muted)] dark:hover:bg-[var(--pq-surface-2)]"
+            className="pq-icon-button h-8 w-8 border border-[var(--pq-border)] bg-[var(--pq-surface-1)]"
             title={l('放大', 'Zoom in')}
           >
             <ZoomIn className="h-4 w-4" strokeWidth={1.8} />
@@ -277,10 +277,10 @@ export function PdfViewerToolbar({
               onClick={onToggleReadingHeatmapBar}
               disabled={!canShowReadingHeatmapBar}
               className={cn(
-                'inline-flex items-center rounded-xl border p-2 transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-55',
+                'pq-icon-button h-8 w-8 border disabled:cursor-not-allowed disabled:opacity-45',
                 showReadingHeatmapBar
-                  ? 'border-[var(--pq-accent-border)] bg-[var(--pq-accent-bg)] text-[var(--pq-accent)] shadow-[0_8px_18px_var(--pq-accent-shadow)] dark:border-[var(--pq-accent-border)] dark:bg-[var(--pq-accent-bg)] dark:text-[var(--pq-accent-text)]'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:text-[var(--pq-text-muted)] dark:hover:bg-[var(--pq-surface-2)]',
+                  ? 'border-[var(--pq-accent-border)] bg-[var(--pq-accent-bg)] text-[var(--pq-accent)]'
+                  : 'border-[var(--pq-border)] bg-[var(--pq-surface-1)]',
               )}
               title={readingHeatmapToggleLabel}
               aria-label={readingHeatmapToggleLabel}
@@ -293,45 +293,48 @@ export function PdfViewerToolbar({
             onClick={onDeleteSelected}
             disabled={!hasSelectedEditor || loading || saving}
             className={cn(
-              'inline-flex items-center rounded-xl border px-3 py-2 text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60',
+              'inline-flex h-8 items-center gap-1.5 rounded-[var(--pq-radius-sm)] border px-2.5 text-xs font-medium transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45',
               hasSelectedEditor && !loading && !saving
-                ? 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 dark:border-rose-400/30 dark:bg-rose-400/10 dark:text-rose-400 dark:hover:bg-rose-400/20'
-                : 'border-slate-200 bg-white text-slate-400 dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:text-[var(--pq-text-faint)]',
+                ? 'border-rose-500/30 bg-[var(--pq-error-bg)] text-[var(--pq-error)]'
+                : 'border-[var(--pq-border)] bg-[var(--pq-surface-1)] text-[var(--pq-text-faint)]',
             )}
             title={l('删除当前选中的 PDF 批注', 'Delete the selected PDF annotation')}
           >
-            <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.8} />
-            {l('Delete Selected', 'Delete Selected')}
+            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+            <span className="hidden xl:inline">{l('删除批注', 'Delete')}</span>
           </button>
           <button
             type="button"
             onClick={() => void onSave()}
             disabled={saving || loading}
-            className="inline-flex items-center rounded-xl bg-slate-900 px-3 py-2 text-sm font-medium text-white transition-all duration-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[var(--pq-accent)] dark:text-[var(--pq-text)] dark:hover:bg-[var(--pq-accent-hover)]"
+            className="pq-button-primary h-8 px-2.5 text-xs disabled:opacity-55"
+            title={l('导出批注 PDF', 'Export Annotated PDF')}
           >
             {saving ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.8} />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.8} />
             ) : (
-              <Download className="mr-2 h-4 w-4" strokeWidth={1.8} />
+              <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
             )}
-            {saving ? l('正在导出...', 'Exporting...') : l('导出批注 PDF', 'Export Annotated PDF')}
+            <span className="hidden sm:inline">
+              {saving ? l('导出中...', 'Exporting...') : l('导出 PDF', 'Export PDF')}
+            </span>
           </button>
         </div>
       </div>
 
-      {saveMessage ? <div className="mt-2 text-xs text-emerald-600">{saveMessage}</div> : null}
-      {documentError ? <div className="mt-2 text-xs text-rose-600">{documentError}</div> : null}
+      {saveMessage ? <div className="mt-1.5 text-xs text-[var(--pq-success)]">{saveMessage}</div> : null}
+      {documentError ? <div className="mt-1.5 text-xs text-[var(--pq-error)]">{documentError}</div> : null}
       {translating && translationProgressTotal > 0 ? (
-        <div className="mt-3 rounded-2xl border border-indigo-100 bg-indigo-50/80 px-3 py-2.5 dark:border-indigo-400/20 dark:bg-indigo-400/10">
-          <div className="flex items-center justify-between gap-3 text-xs font-medium text-indigo-700 dark:text-indigo-400">
-            <span>{l('MinerU block translation progress', 'MinerU block translation progress')}</span>
-            <span>
+        <div className="mt-2 rounded-[var(--pq-radius-sm)] border border-[var(--pq-accent-border)] bg-[var(--pq-accent-soft)] px-3 py-2">
+          <div className="flex items-center justify-between gap-3 text-xs font-medium text-[var(--pq-accent)]">
+            <span>{l('MinerU 块翻译进度', 'MinerU block translation progress')}</span>
+            <span className="tabular-nums">
               {translationProgressCompleted}/{translationProgressTotal}
             </span>
           </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-500/20">
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--pq-surface-3)]">
             <div
-              className="h-full rounded-full bg-indigo-500 transition-all duration-300 dark:bg-indigo-400"
+              className="h-full rounded-full bg-[var(--pq-accent)] transition-all duration-300"
               style={{ width: `${translationProgressRatio}%` }}
             />
           </div>

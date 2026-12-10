@@ -9,6 +9,7 @@ import {
   FolderOpen,
   FolderPlus,
   NotebookText,
+  PanelLeft,
   PanelRightClose,
   PanelRightOpen,
   Pencil,
@@ -25,6 +26,8 @@ import {
   type NoteChangedEventDetail,
 } from '../../app/appEvents';
 import { listLibraryPapers } from '../../services/library';
+import { useContainerWidth } from '../../hooks/useContainerWidth';
+import { useLocaleText } from '../../i18n/uiLanguage';
 import { useNotesStore } from '../../stores/useNotesStore';
 import { useTabsStore, type NoteTab } from '../../stores/useTabsStore';
 import type { LiteraturePaper } from '../../types/library';
@@ -659,7 +662,14 @@ export function NotesWorkspace() {
     deleteWorkspaceNote,
   } = useNotesStore();
   const [papers, setPapers] = useState<LiteraturePaper[]>([]);
+  const l = useLocaleText();
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
+  const containerWidth = useContainerWidth(workspaceRef, 1280);
+  const isCompactNotes = containerWidth < 780;
+  const isWideNotes = containerWidth >= 1140;
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [leftDrawerOpen, setLeftDrawerOpen] = useState(false);
+  const [rightDrawerOpen, setRightDrawerOpen] = useState(false);
   const [contextMenu, setContextMenu] = useState<WorkspaceContextMenu | null>(null);
   const [folders, setFolders] = useState<NoteFolder[]>(() => loadNoteFolders());
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
@@ -1170,248 +1180,315 @@ export function NotesWorkspace() {
     updateWorkspaceNote,
   ]);
 
-  return (
-    <div
-      className="pq-notes-workspace pq-workspace-surface grid h-full min-h-0 overflow-hidden text-[var(--pq-text)]"
-      style={{
-        gridTemplateColumns: rightPanelOpen
-          ? '300px minmax(420px, 1fr) 320px'
-          : '300px minmax(420px, 1fr)',
-      }}
+  const leftSidebarContent = (
+    <aside
+      className="flex h-full min-h-0 flex-col overflow-hidden border-r border-[var(--pq-border-subtle)] bg-[var(--pq-surface-1)]"
+      onContextMenu={openSurfaceContextMenu}
     >
-      <aside
-        className="flex h-full min-h-0 flex-col overflow-hidden border-r border-[var(--pq-border-subtle)] bg-[var(--pq-surface-1)]"
-        onContextMenu={openSurfaceContextMenu}
-      >
-        <div className="border-b border-[var(--pq-border-subtle)] px-3 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--pq-bg-secondary)] text-[var(--pq-text-muted)]">
-                <NotebookText className="h-4 w-4" strokeWidth={1.8} />
-              </span>
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-[var(--pq-text)]">Notes</div>
-                <div className="mt-0.5 text-xs text-[var(--pq-text-faint)]">
-                  {notes.length} notes
-                </div>
+      <div className="border-b border-[var(--pq-border-subtle)] px-3 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--pq-accent-soft)] text-[var(--pq-accent)]">
+              <NotebookText className="h-4 w-4" strokeWidth={1.8} />
+            </span>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-[var(--pq-text)]">
+                {l('笔记', 'Notes')}
+              </div>
+              <div className="mt-0.5 text-[11px] text-[var(--pq-text-faint)]">
+                {l(`${notes.length} 篇笔记`, `${notes.length} notes`)}
               </div>
             </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={handleCreateNoteInCurrentFolder}
               className="pq-icon-button h-8 w-8 rounded-lg bg-[var(--pq-accent-bg)] text-[var(--pq-accent)]"
-              title="New note"
-              aria-label="New note"
+              title={l('新建笔记', 'New note')}
+              aria-label={l('新建笔记', 'New note')}
             >
               <Plus className="h-4 w-4" strokeWidth={1.8} />
             </button>
+            {isCompactNotes ? (
+              <button
+                type="button"
+                onClick={() => setLeftDrawerOpen(false)}
+                className="pq-icon-button h-8 w-8 rounded-lg border border-[var(--pq-border)]"
+                title={l('收起列表', 'Close sidebar')}
+                aria-label={l('收起列表', 'Close sidebar')}
+              >
+                <X className="h-4 w-4" strokeWidth={1.8} />
+              </button>
+            ) : null}
           </div>
-
-          <label className="pq-input mt-3 flex h-8 items-center gap-2 rounded-lg px-2.5">
-            <Search className="h-3.5 w-3.5 text-[var(--pq-text-faint)]" strokeWidth={1.8} />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search"
-              className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-[var(--pq-text-faint)]"
-            />
-          </label>
-
-          {error ? (
-            <div className="mt-3 rounded-[var(--pq-radius-sm)] border border-[var(--pq-error-bg)] bg-[var(--pq-error-bg)] px-2.5 py-1.5 text-xs text-[var(--pq-error)]">
-              {error}
-            </div>
-          ) : null}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
-          {loading ? (
-            <div className="space-y-1">
-              <div className="h-7 animate-pulse rounded-[var(--pq-radius-sm)] bg-[var(--pq-bg-secondary)]" />
-              <div className="h-7 animate-pulse rounded-[var(--pq-radius-sm)] bg-[var(--pq-bg-secondary)]" />
-              <div className="h-7 animate-pulse rounded-[var(--pq-radius-sm)] bg-[var(--pq-bg-secondary)]" />
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <section className="space-y-1">
-                <div className="px-2 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--pq-text-faint)]">
-                  Workspace
+        <label className="pq-input mt-3 flex h-8 items-center gap-2 rounded-lg px-2.5">
+          <Search className="h-3.5 w-3.5 text-[var(--pq-text-faint)]" strokeWidth={1.8} />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={l('搜索笔记...', 'Search notes...')}
+            className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-[var(--pq-text-faint)]"
+          />
+        </label>
+
+        {error ? (
+          <div className="mt-3 rounded-[var(--pq-radius-sm)] border border-[var(--pq-error-bg)] bg-[var(--pq-error-bg)] px-2.5 py-1.5 text-xs text-[var(--pq-error)]">
+            {error}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
+        {loading ? (
+          <div className="space-y-1">
+            <div className="h-7 animate-pulse rounded-[var(--pq-radius-sm)] bg-[var(--pq-bg-secondary)]" />
+            <div className="h-7 animate-pulse rounded-[var(--pq-radius-sm)] bg-[var(--pq-bg-secondary)]" />
+            <div className="h-7 animate-pulse rounded-[var(--pq-radius-sm)] bg-[var(--pq-bg-secondary)]" />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <section className="space-y-1">
+              <div className="px-2 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--pq-text-faint)]">
+                {l('工作区', 'Workspace')}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  selectFolder(null);
+                  if (isCompactNotes) setLeftDrawerOpen(false);
+                }}
+                className={cn(
+                  'flex h-8 w-full items-center justify-between rounded-lg px-2 text-xs transition',
+                  !tag && !activeFolderId
+                    ? 'bg-[var(--pq-accent-bg)] font-medium text-[var(--pq-accent)]'
+                    : 'text-[var(--pq-text-muted)] hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]',
+                )}
+              >
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
+                  <span className="truncate">{l('全部笔记', 'All Notes')}</span>
+                </span>
+                <span className="shrink-0 text-[11px] text-[var(--pq-text-faint)]">{notes.length}</span>
+              </button>
+
+              <div>
+                <div className="group flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (uncategorizedCount > 0) toggleFolder(UNCATEGORIZED_FOLDER_ID);
+                    }}
+                    className={cn(
+                      'flex h-7 w-5 shrink-0 items-center justify-center rounded-md text-[var(--pq-text-faint)] transition',
+                      uncategorizedCount > 0 ? 'hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]' : 'opacity-0',
+                    )}
+                    aria-label={uncategorizedExpanded ? '折叠未分类' : '展开未分类'}
+                    disabled={uncategorizedCount === 0}
+                  >
+                    {uncategorizedExpanded ? (
+                      <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectFolder(UNCATEGORIZED_FOLDER_ID);
+                      if (isCompactNotes) setLeftDrawerOpen(false);
+                    }}
+                    onDoubleClick={() => {
+                      if (uncategorizedCount > 0) toggleFolder(UNCATEGORIZED_FOLDER_ID);
+                    }}
+                    onDragOver={handleUncategorizedDragOver}
+                    onDragLeave={handleUncategorizedDragLeave}
+                    onDrop={handleUncategorizedDrop}
+                    className={cn(
+                      'flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-transparent px-2 text-xs transition',
+                      dragOverFolderId === UNCATEGORIZED_FOLDER_ID
+                        ? 'border-[var(--pq-accent)] bg-[var(--pq-accent-bg)] text-[var(--pq-text)]'
+                        : '',
+                      activeFolderId === UNCATEGORIZED_FOLDER_ID
+                        ? 'bg-[var(--pq-accent-bg)] font-medium text-[var(--pq-accent)]'
+                        : 'text-[var(--pq-text-muted)] hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]',
+                    )}
+                  >
+                    <span className="inline-flex min-w-0 items-center gap-2">
+                      {uncategorizedExpanded ? (
+                        <FolderOpen className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
+                      ) : (
+                        <Folder className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
+                      )}
+                      <span className="truncate">{l('未分类', 'Uncategorized')}</span>
+                    </span>
+                    <span className="shrink-0 text-[11px] text-[var(--pq-text-faint)]">{uncategorizedCount}</span>
+                  </button>
                 </div>
 
+                {uncategorizedExpanded ? (
+                  <div className="mt-0.5 space-y-0.5">
+                    {(notesByFolder.get(null) ?? []).map((note) => (
+                      <FolderNoteTreeItem
+                        key={note.id}
+                        note={note}
+                        depth={1}
+                        active={note.id === activeNote?.id}
+                        dragging={draggingNoteId === note.id}
+                        onSelect={(noteId) => {
+                          openNote(noteId);
+                          if (isCompactNotes) setLeftDrawerOpen(false);
+                        }}
+                        onDragStart={handleNoteDragStart}
+                        onDragEnd={handleNoteDragEnd}
+                        onContextMenu={openNoteContextMenu}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </section>
+
+            <section className="space-y-1">
+              <div className="flex h-7 items-center justify-between px-2">
+                <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--pq-text-faint)]">
+                  {l('文件夹', 'Folders')}
+                </span>
                 <button
                   type="button"
-                  onClick={() => selectFolder(null)}
-                  className={cn(
-                    'flex h-8 w-full items-center justify-between rounded-lg px-2 text-xs transition',
-                    !tag && !activeFolderId
-                      ? 'bg-[var(--pq-accent-bg)] text-[var(--pq-text)]'
-                      : 'text-[var(--pq-text-muted)] hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]',
-                  )}
+                  onClick={() => startCreateFolder(null)}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--pq-text-faint)] transition hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]"
+                  title={l('新建一级分类', 'New folder')}
+                  aria-label={l('新建一级分类', 'New folder')}
                 >
-                  <span className="inline-flex min-w-0 items-center gap-2">
-                    <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
-                    <span className="truncate">全部笔记</span>
-                  </span>
-                  <span className="shrink-0 text-[11px] text-[var(--pq-text-faint)]">{notes.length}</span>
+                  <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.8} />
                 </button>
+              </div>
 
-                <div>
-                  <div className="group flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        if (uncategorizedCount > 0) toggleFolder(UNCATEGORIZED_FOLDER_ID);
-                      }}
-                      className={cn(
-                        'flex h-7 w-5 shrink-0 items-center justify-center rounded-md text-[var(--pq-text-faint)] transition',
-                        uncategorizedCount > 0 ? 'hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]' : 'opacity-0',
-                      )}
-                      aria-label={uncategorizedExpanded ? '折叠未分类' : '展开未分类'}
-                      disabled={uncategorizedCount === 0}
-                    >
-                      {uncategorizedExpanded ? (
-                        <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.8} />
-                      ) : (
-                        <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => selectFolder(UNCATEGORIZED_FOLDER_ID)}
-                      onDoubleClick={() => {
-                        if (uncategorizedCount > 0) toggleFolder(UNCATEGORIZED_FOLDER_ID);
-                      }}
-                      onDragOver={handleUncategorizedDragOver}
-                      onDragLeave={handleUncategorizedDragLeave}
-                      onDrop={handleUncategorizedDrop}
-                      className={cn(
-                        'flex h-8 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-transparent px-2 text-xs transition',
-                        dragOverFolderId === UNCATEGORIZED_FOLDER_ID
-                          ? 'border-[var(--pq-accent)] bg-[var(--pq-accent-bg)] text-[var(--pq-text)]'
-                          : '',
-                        activeFolderId === UNCATEGORIZED_FOLDER_ID
-                          ? 'bg-[var(--pq-accent-bg)] text-[var(--pq-text)]'
-                          : 'text-[var(--pq-text-muted)] hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]',
-                      )}
-                    >
-                      <span className="inline-flex min-w-0 items-center gap-2">
-                        {uncategorizedExpanded ? (
-                          <FolderOpen className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
-                        ) : (
-                          <Folder className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
-                        )}
-                        <span className="truncate">未分类</span>
-                      </span>
-                      <span className="shrink-0 text-[11px] text-[var(--pq-text-faint)]">{uncategorizedCount}</span>
-                    </button>
-                  </div>
+              {creatingRootFolder ? (
+                <FolderInlineEditor
+                  depth={0}
+                  value={folderEditDraft.value}
+                  placeholder={l('分类名称', 'Folder name')}
+                  mode="create"
+                  onChange={updateFolderEditValue}
+                  onCommit={commitFolderEdit}
+                  onCancel={cancelFolderEdit}
+                />
+              ) : null}
 
-                  {uncategorizedExpanded ? (
-                    <div className="mt-0.5 space-y-0.5">
-                      {(notesByFolder.get(null) ?? []).map((note) => (
-                        <FolderNoteTreeItem
-                          key={note.id}
-                          note={note}
-                          depth={1}
-                          active={note.id === activeNote?.id}
-                          dragging={draggingNoteId === note.id}
-                          onSelect={openNote}
-                          onDragStart={handleNoteDragStart}
-                          onDragEnd={handleNoteDragEnd}
-                          onContextMenu={openNoteContextMenu}
-                        />
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              </section>
+              {(childrenByParent.get(null) ?? []).map((folder) => (
+                <FolderTreeItem
+                  key={folder.id}
+                  folder={folder}
+                  depth={0}
+                  childrenByParent={childrenByParent}
+                  notesByFolder={notesByFolder}
+                  activeFolderId={activeFolderId}
+                  activeNoteId={activeNote?.id ?? null}
+                  expandedFolderIds={expandedFolderIds}
+                  noteCounts={folderNoteCounts}
+                  draggingNoteId={draggingNoteId}
+                  dragOverFolderId={dragOverFolderId}
+                  folderEditDraft={folderEditDraft}
+                  onSelect={(folderId) => {
+                    selectFolder(folderId);
+                    if (isCompactNotes) setLeftDrawerOpen(false);
+                  }}
+                  onToggle={toggleFolder}
+                  onNoteSelect={(noteId) => {
+                    openNote(noteId);
+                    if (isCompactNotes) setLeftDrawerOpen(false);
+                  }}
+                  onNoteDragStart={handleNoteDragStart}
+                  onNoteDragEnd={handleNoteDragEnd}
+                  onNoteContextMenu={openNoteContextMenu}
+                  onFolderDragOver={handleFolderDragOver}
+                  onFolderDragLeave={handleFolderDragLeave}
+                  onFolderDrop={handleFolderDrop}
+                  onFolderEditChange={updateFolderEditValue}
+                  onFolderEditCommit={commitFolderEdit}
+                  onFolderEditCancel={cancelFolderEdit}
+                  onContextMenu={openFolderContextMenu}
+                />
+              ))}
 
-              <section className="space-y-1">
-                <div className="flex h-7 items-center justify-between px-2">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--pq-text-faint)]">
-                    Folders
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => startCreateFolder(null)}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[var(--pq-text-faint)] transition hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]"
-                    title="新建一级分类"
-                    aria-label="新建一级分类"
-                  >
-                    <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.8} />
-                  </button>
-                </div>
+              {!creatingRootFolder && (childrenByParent.get(null) ?? []).length === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => startCreateFolder(null)}
+                  className="flex h-9 w-full items-center gap-2 rounded-lg border border-dashed border-[var(--pq-border)] px-2 text-left text-xs text-[var(--pq-text-faint)] transition hover:border-[var(--pq-border-strong)] hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text-muted)]"
+                >
+                  <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  <span className="truncate">{l('新建分类', 'New folder')}</span>
+                </button>
+              ) : null}
+            </section>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
 
-                {creatingRootFolder ? (
-                  <FolderInlineEditor
-                    depth={0}
-                    value={folderEditDraft.value}
-                    placeholder="分类名称"
-                    mode="create"
-                    onChange={updateFolderEditValue}
-                    onCommit={commitFolderEdit}
-                    onCancel={cancelFolderEdit}
-                  />
-                ) : null}
+  const notesGridTemplateColumns = isCompactNotes
+    ? 'minmax(0, 1fr)'
+    : isWideNotes && rightPanelOpen
+      ? 'clamp(236px, 20vw, 284px) minmax(0, 1fr) clamp(244px, 22vw, 300px)'
+      : 'clamp(228px, 22vw, 272px) minmax(0, 1fr)';
 
-                {(childrenByParent.get(null) ?? []).map((folder) => (
-                  <FolderTreeItem
-                    key={folder.id}
-                    folder={folder}
-                    depth={0}
-                    childrenByParent={childrenByParent}
-                    notesByFolder={notesByFolder}
-                    activeFolderId={activeFolderId}
-                    activeNoteId={activeNote?.id ?? null}
-                    expandedFolderIds={expandedFolderIds}
-                    noteCounts={folderNoteCounts}
-                    draggingNoteId={draggingNoteId}
-                    dragOverFolderId={dragOverFolderId}
-                    folderEditDraft={folderEditDraft}
-                    onSelect={selectFolder}
-                    onToggle={toggleFolder}
-                    onNoteSelect={openNote}
-                    onNoteDragStart={handleNoteDragStart}
-                    onNoteDragEnd={handleNoteDragEnd}
-                    onNoteContextMenu={openNoteContextMenu}
-                    onFolderDragOver={handleFolderDragOver}
-                    onFolderDragLeave={handleFolderDragLeave}
-                    onFolderDrop={handleFolderDrop}
-                    onFolderEditChange={updateFolderEditValue}
-                    onFolderEditCommit={commitFolderEdit}
-                    onFolderEditCancel={cancelFolderEdit}
-                    onContextMenu={openFolderContextMenu}
-                  />
-                ))}
+  return (
+    <div
+      ref={workspaceRef}
+      className="pq-notes-workspace pq-workspace-surface relative grid h-full min-h-0 overflow-hidden text-[var(--pq-text)]"
+      style={{
+        gridTemplateColumns: notesGridTemplateColumns,
+      }}
+    >
+      {!isCompactNotes ? leftSidebarContent : null}
 
-                {!creatingRootFolder && (childrenByParent.get(null) ?? []).length === 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => startCreateFolder(null)}
-                    className="flex h-9 w-full items-center gap-2 rounded-lg border border-dashed border-[var(--pq-border)] px-2 text-left text-xs text-[var(--pq-text-faint)] transition hover:border-[var(--pq-border-strong)] hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text-muted)]"
-                  >
-                    <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.8} />
-                    <span className="truncate">新建分类</span>
-                  </button>
-                ) : null}
-              </section>
+      <main className="relative flex h-full min-w-0 flex-col overflow-hidden bg-[var(--pq-bg-primary)] p-2 sm:p-3">
+        {(isCompactNotes || !isWideNotes || !rightPanelOpen) ? (
+          <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              {isCompactNotes ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLeftDrawerOpen((current) => !current);
+                    setRightDrawerOpen(false);
+                  }}
+                  className="pq-button h-8 px-2.5 text-xs"
+                  title={l('笔记目录', 'Notes Sidebar')}
+                >
+                  <PanelLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
+                  <span>{l('目录', 'Notes')}</span>
+                </button>
+              ) : null}
             </div>
-          )}
-        </div>
-      </aside>
 
-      <main className="relative flex h-full min-w-0 flex-col overflow-hidden bg-[var(--pq-bg-primary)] p-3">
-        {!rightPanelOpen ? (
-          <button
-            type="button"
-            onClick={() => setRightPanelOpen(true)}
-            className="pq-icon-button absolute right-3 top-1/2 z-20 h-9 w-7 -translate-y-1/2 rounded-r-none border border-r-0 border-[var(--pq-border)] bg-[var(--pq-surface-1)] shadow-[var(--pq-shadow-soft)]"
-            title="Show outline"
-            aria-label="Show outline"
-          >
-            <PanelRightOpen className="h-4 w-4" strokeWidth={1.8} />
-          </button>
+            {(!isWideNotes || !rightPanelOpen) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isWideNotes) {
+                    setRightPanelOpen(true);
+                  } else {
+                    setRightDrawerOpen((current) => !current);
+                    setLeftDrawerOpen(false);
+                  }
+                }}
+                className="pq-button h-8 px-2.5 text-xs"
+                title={l('大纲与反链', 'Outline & Backlinks')}
+              >
+                <PanelRightOpen className="h-3.5 w-3.5" strokeWidth={1.8} />
+                <span>{l('大纲', 'Outline')}</span>
+              </button>
+            ) : null}
+          </div>
         ) : null}
 
         <NoteEditor
@@ -1438,8 +1515,43 @@ export function NotesWorkspace() {
         />
       </main>
 
-      {rightPanelOpen ? (
+      {isWideNotes && rightPanelOpen ? (
         <NotesRightPanel note={activeNote} onOpenNote={openNote} onClose={() => setRightPanelOpen(false)} />
+      ) : null}
+
+      {isCompactNotes && leftDrawerOpen ? (
+        <div
+          className="absolute inset-0 z-40 flex bg-black/30 backdrop-blur-[2px]"
+          onClick={() => setLeftDrawerOpen(false)}
+        >
+          <div
+            className="h-full w-[min(288px,86%)] overflow-hidden bg-[var(--pq-surface-1)] shadow-[var(--pq-shadow-dialog)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {leftSidebarContent}
+          </div>
+        </div>
+      ) : null}
+
+      {!isWideNotes && rightDrawerOpen ? (
+        <div
+          className="absolute inset-0 z-40 flex justify-end bg-black/30 backdrop-blur-[2px]"
+          onClick={() => setRightDrawerOpen(false)}
+        >
+          <div
+            className="h-full w-[min(300px,86%)] overflow-hidden bg-[var(--pq-surface-1)] shadow-[var(--pq-shadow-dialog)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <NotesRightPanel
+              note={activeNote}
+              onOpenNote={(noteId) => {
+                openNote(noteId);
+                setRightDrawerOpen(false);
+              }}
+              onClose={() => setRightDrawerOpen(false)}
+            />
+          </div>
+        </div>
       ) : null}
 
       {contextMenu ? (

@@ -220,10 +220,10 @@ function TabBar({ tabs, activeTabId, onSelect, onClose, onReorder }: TabBarProps
   return (
     <div
       ref={rootRef}
-      className="flex h-9 shrink-0 items-end border-b border-[var(--pq-border)] bg-[var(--pq-surface-2)] px-1 pt-1"
+      className="flex h-full min-w-0 flex-1 items-center px-1"
     >
       <div
-        className="flex min-w-0 flex-1 items-end overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         onDragOver={handleBarDragOver}
       >
         {tabs.map((tab) => (

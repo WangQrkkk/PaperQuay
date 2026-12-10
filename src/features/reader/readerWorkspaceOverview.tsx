@@ -43,18 +43,18 @@ function InlineProgressBar({
   const ratio = Math.min(100, Math.max(0, (completed / total) * 100));
 
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white/84 px-4 py-3">
+    <div className="pq-card px-4 py-3">
       <div className="flex items-center justify-between gap-3 text-sm">
-        <div className="font-medium text-slate-900">
+        <div className="font-medium text-[var(--pq-text)]">
           {label || '处理进度'}
         </div>
-        <div className="text-slate-500">
+        <div className="tabular-nums text-[var(--pq-text-muted)]">
           {completed}/{total}
         </div>
       </div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+      <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-[var(--pq-surface-3)]">
         <div
-          className="h-full rounded-full bg-indigo-500 transition-all duration-300"
+          className="h-full rounded-full bg-[var(--pq-accent)] transition-all duration-300"
           style={{ width: `${ratio}%` }}
         />
       </div>
@@ -91,22 +91,22 @@ export function ReaderWorkspaceOverview({
       : `${l('本地文库', 'Local Library')} / ${selectedSectionTitle}`;
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.38fr)_360px]">
-        <div className="space-y-5">
+    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
+      <div className="mx-auto grid max-w-6xl gap-5 xl:grid-cols-[minmax(0,1.4fr)_340px]">
+        <div className="min-w-0 space-y-5">
           <section
             data-tour="overview-actions"
-            className="rounded-[30px] border border-white/70 bg-[linear-gradient(135deg,rgba(255,255,255,0.9),rgba(248,250,252,0.78))] p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)] backdrop-blur-xl"
+            className="pq-card p-5 sm:p-6"
           >
-            <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="flex flex-wrap items-start justify-between gap-4 sm:gap-5">
               <div className="min-w-0 flex-1">
-                <div className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-600">
+                <div className="inline-flex items-center rounded-full border border-[var(--pq-accent-border)] bg-[var(--pq-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--pq-accent)]">
                   {l('论文概览', 'Paper Overview')}
                 </div>
-                <h2 className="mt-4 text-[30px] font-semibold tracking-tight text-slate-950">
+                <h2 className="mt-3.5 text-xl font-semibold leading-snug tracking-tight text-[var(--pq-text)] sm:text-2xl xl:text-[26px]">
                   {currentDocument.title}
                 </h2>
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-[var(--pq-text-muted)] sm:text-sm">
                   <span>{currentDocument.creators || l('未知作者', 'Unknown Author')}</span>
                   {currentDocument.year ? <span>· {currentDocument.year}</span> : null}
                   <span>· {sourceLabel}</span>
@@ -117,19 +117,19 @@ export function ReaderWorkspaceOverview({
                 <button
                   type="button"
                   onClick={onEnterReading}
-                  className="inline-flex items-center rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition-all duration-200 hover:bg-slate-800"
+                  className="pq-button-primary h-9 px-4 text-sm"
                 >
                   {l('进入阅读', 'Start Reading')}
-                  <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.8} />
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
                 </button>
                 <button
                   type="button"
                   data-tour="overview-mineru-parse"
                   onClick={onCloudParse}
                   disabled={loading}
-                  className="inline-flex items-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60"
+                  className="pq-button h-9 px-3.5 text-sm disabled:opacity-60"
                 >
-                  <Sparkles className="mr-2 h-4 w-4" strokeWidth={1.8} />
+                  <Sparkles className="h-4 w-4" strokeWidth={1.8} />
                   {l('MinerU 解析', 'MinerU Parse')}
                 </button>
                 <button
@@ -138,16 +138,16 @@ export function ReaderWorkspaceOverview({
                   onClick={translating ? onCancelTranslateDocument : onTranslateDocument}
                   disabled={translating ? translationCancelling : loading || blocks.length === 0}
                   className={[
-                    'inline-flex items-center rounded-2xl border px-4 py-2.5 text-sm font-medium transition-all duration-200 disabled:opacity-60',
+                    'h-9 px-3.5 text-sm disabled:opacity-60',
                     translating
-                      ? 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50',
+                      ? 'inline-flex items-center justify-center gap-2 rounded-[var(--pq-radius-sm)] border border-rose-500/30 bg-[var(--pq-error-bg)] font-semibold text-[var(--pq-error)] transition'
+                      : 'pq-button',
                   ].join(' ')}
                 >
                   {translating ? (
-                    <CircleStop className="mr-2 h-4 w-4" strokeWidth={1.8} />
+                    <CircleStop className="h-4 w-4" strokeWidth={1.8} />
                   ) : (
-                    <Languages className="mr-2 h-4 w-4" strokeWidth={1.8} />
+                    <Languages className="h-4 w-4" strokeWidth={1.8} />
                   )}
                   {translating
                     ? translationCancelling
@@ -183,7 +183,7 @@ export function ReaderWorkspaceOverview({
           </div>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <SectionCard
             title={l('论文信息', 'Document Info')}
             description={l(
@@ -191,36 +191,36 @@ export function ReaderWorkspaceOverview({
               'Show the file status, structured parsing result, and next actions for the current document.',
             )}
             icon={<ScanSearch className="h-4 w-4" strokeWidth={1.8} />}
-            contentClassName="space-y-4"
+            contentClassName="space-y-3"
           >
-            <div className="rounded-[22px] border border-slate-200/80 bg-white px-4 py-4">
-              <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400 dark:text-[var(--pq-text-faint)]">
+            <div className="rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface-2)]/70 px-3.5 py-3">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pq-text-faint)]">
                 {l('来源', 'Source')}
               </div>
-              <div className="mt-2 text-sm leading-6 text-slate-700">{sourceLabel}</div>
+              <div className="mt-1.5 text-sm leading-6 text-[var(--pq-text)]">{sourceLabel}</div>
             </div>
 
-            <div className="rounded-[20px] border border-slate-200/80 bg-white px-4 py-4">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                <FileText className="h-4 w-4" strokeWidth={1.8} />
+            <div className="rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface-2)]/70 px-3.5 py-3">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pq-text-faint)]">
+                <FileText className="h-3.5 w-3.5" strokeWidth={1.8} />
                 PDF
               </div>
-              <div className="mt-2 break-words text-sm leading-6 text-slate-700">
+              <div className="mt-1.5 break-words text-sm leading-6 text-[var(--pq-text)]">
                 {currentPdfName || l('未加载 PDF', 'No PDF Loaded')}
               </div>
             </div>
 
-            <div className="rounded-[20px] border border-slate-200/80 bg-white px-4 py-4">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
-                <FileJson className="h-4 w-4" strokeWidth={1.8} />
+            <div className="rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface-2)]/70 px-3.5 py-3">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pq-text-faint)]">
+                <FileJson className="h-3.5 w-3.5" strokeWidth={1.8} />
                 MinerU JSON
               </div>
-              <div className="mt-2 break-words text-sm leading-6 text-slate-700">
+              <div className="mt-1.5 break-words text-sm leading-6 text-[var(--pq-text)]">
                 {currentJsonName || l('未加载 JSON', 'No JSON Loaded')}
               </div>
             </div>
 
-            <div className="rounded-[20px] border border-slate-200/80 bg-white px-4 py-4 text-sm leading-7 text-slate-600">
+            <div className="rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface-2)]/70 px-3.5 py-3 text-sm leading-6 text-[var(--pq-text-muted)]">
               {loading || translating
                 ? l('正在处理中，请稍候...', 'Processing, please wait...')
                 : blocks.length > 0
@@ -239,9 +239,9 @@ export function ReaderWorkspaceOverview({
                 type="button"
                 onClick={onOpenMineruJson}
                 disabled={loading}
-                className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60"
+                className="pq-button h-9 px-3.5 text-sm disabled:opacity-60"
               >
-                <FileJson className="mr-2 h-4 w-4" strokeWidth={1.8} />
+                <FileJson className="h-4 w-4" strokeWidth={1.8} />
                 {l('打开 JSON', 'Open JSON')}
               </button>
             </div>

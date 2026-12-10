@@ -23,6 +23,7 @@ import {
   Strikethrough,
   Table2,
   Undo2,
+  X,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { focusTextPosition } from './noteEditorBlockUtils.ts';
@@ -419,7 +420,7 @@ export function NoteEditorToolbar({ editor }: { editor: Editor | null }) {
       />
       {inputMenu ? (
         <form
-          className="absolute right-3 top-9 z-30 flex w-[min(320px,calc(100%-24px))] items-center gap-2 rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface)] p-2 shadow-[var(--pq-shadow-dialog)]"
+          className="absolute right-3 top-full z-30 mt-1.5 flex w-[min(320px,calc(100%-24px))] items-center gap-2 rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface)] p-2 shadow-[var(--pq-shadow-dialog)]"
           onSubmit={(event) => {
             event.preventDefault();
             submitInputMenu();
@@ -455,10 +456,11 @@ export function NoteEditorToolbar({ editor }: { editor: Editor | null }) {
           ) : null}
           <button
             type="button"
-            className="pq-icon-button h-8 w-8"
+            className="pq-icon-button h-8 w-8 shrink-0"
             onClick={() => setInputMenu(null)}
+            aria-label="Close"
           >
-            x
+            <X className="h-3.5 w-3.5" strokeWidth={2} />
           </button>
         </form>
       ) : null}

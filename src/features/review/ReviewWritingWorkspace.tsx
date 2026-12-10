@@ -1198,63 +1198,32 @@ export default function ReviewWritingWorkspace() {
   };
 
   return (
-    <div className="pq-saas-scope flex h-full min-h-0 overflow-hidden rounded-[var(--pq-radius-md)] bg-[var(--pq-surface-1)]">
-      <aside className="flex w-[300px] shrink-0 flex-col border-r border-[var(--pq-border)] bg-[var(--pq-sidebar)]">
-        <div className="border-b border-[var(--pq-border)] px-4 py-4">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--pq-accent-bg)] text-[var(--pq-accent)]">
+    <div className="pq-saas-scope flex h-full min-h-0 flex-col overflow-hidden rounded-[var(--pq-radius-lg)] border border-[var(--pq-border)] bg-[var(--pq-surface-1)] shadow-[var(--pq-shadow-md)]">
+      <header className="shrink-0 border-b border-[var(--pq-border-subtle)] bg-[var(--pq-sidebar)] px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--pq-accent-soft)] text-[var(--pq-accent)] ring-1 ring-[var(--pq-accent-border)]">
               <BookOpenCheck className="h-4.5 w-4.5" strokeWidth={1.9} />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold text-[var(--pq-text)]">
-                {l('论文综述写作', 'Literature Review')}
-              </h1>
-              <p className="truncate text-xs text-[var(--pq-text-muted)]">
-                {l('写作蓝图到 Word 模板', 'Blueprint to Word template')}
+              <div className="flex items-center gap-2">
+                <h1 className="truncate text-[15px] font-bold tracking-tight text-[var(--pq-text)]">
+                  {l('论文综述写作', 'Literature Review')}
+                </h1>
+                {hasResumeCheckpoint ? (
+                  <span className="hidden rounded-full bg-[var(--pq-accent-soft)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--pq-accent)] sm:inline-flex">
+                    {l(`断点 ${completedCheckpointTasks}`, `${completedCheckpointTasks} saved`)}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-0.5 truncate text-xs text-[var(--pq-text-muted)]">
+                {statusMessage || l('检索文献与笔记 → 生成并微调大纲 → 并发分段写作 → 导出 Word', 'Retrieve context → Edit blueprint → Draft concurrently → Export Word')}
               </p>
             </div>
           </div>
-        </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
-          {stages.map((stage, index) => (
-            <button key={stage.id} type="button" onClick={() => setActiveStage(stage.id)} className="text-left">
-              <StagePill
-                active={activeStage === stage.id}
-                index={index + 1}
-                isLast={index === stages.length - 1}
-                label={stage.label}
-                status={stage.status}
-              />
-            </button>
-          ))}
-
-          <div className="mt-2 rounded-[var(--pq-radius-sm)] border border-[var(--pq-border)] bg-[var(--pq-surface-1)] p-3 text-xs leading-5 text-[var(--pq-text-muted)]">
-            {l(
-              '先生成可编辑大纲，调整章节顺序和段落数，再按设置的并发数分段写作。',
-              'Generate an editable outline first, adjust section order and paragraph counts, then draft with the selected concurrency.',
-            )}
-            {hasResumeCheckpoint ? (
-              <div className="mt-2 rounded-[var(--pq-radius-sm)] bg-[var(--pq-accent-bg)] px-2 py-1 text-[11px] font-medium text-[var(--pq-accent)]">
-                {`${completedCheckpointTasks} writing checkpoint(s) saved. Continue to fill only unfinished tasks.`}
-              </div>
-            ) : null}
-          </div>
-        </div>
-      </aside>
-
-      <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--pq-border)] px-5 py-3">
-          <div className="min-w-0">
-            <div className="text-sm font-semibold text-[var(--pq-text)]">
-              {l('从意图到可导出的 Word 综述', 'From intent to exportable Word review')}
-            </div>
-            <div className="mt-0.5 truncate text-xs text-[var(--pq-text-muted)]">
-              {statusMessage || l('先检索上下文，生成并调整大纲，再并发分段写作并套模板导出。', 'Retrieve context, generate and adjust the outline, then draft sections concurrently and export through a template.')}
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <label className="flex h-8 items-center gap-2 rounded-[var(--pq-radius-sm)] border border-[var(--pq-border)] bg-[var(--pq-surface)] px-2 text-[11px] font-medium text-[var(--pq-text-muted)]">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex h-8 items-center gap-2 rounded-xl border border-[var(--pq-border)] bg-[var(--pq-surface-1)] px-2.5 text-[11px] font-medium text-[var(--pq-text-muted)]">
               <span>{l('并发', 'Concurrency')}</span>
               <input
                 type="range"
@@ -1262,57 +1231,94 @@ export default function ReviewWritingWorkspace() {
                 max={MAX_REVIEW_WRITING_CONCURRENCY}
                 value={writingConcurrency}
                 onChange={(event) => setWritingConcurrency(clampReviewWritingConcurrency(Number(event.target.value)))}
-                className="w-20 accent-[var(--pq-accent)]"
+                className="w-16 accent-[var(--pq-accent)] sm:w-20"
                 aria-label={l('第二级写作并发数', 'Second-layer writing concurrency')}
               />
-              <span className="w-4 text-right font-semibold text-[var(--pq-text)]">{writingConcurrency}</span>
+              <span className="w-4 text-right font-semibold tabular-nums text-[var(--pq-text)]">{writingConcurrency}</span>
             </label>
             <button
               type="button"
               onClick={retrieveContext}
               disabled={!query.trim() || runningStage !== null}
-              className="pq-button h-8 px-3 text-xs"
+              className="pq-button h-8 rounded-xl px-3 text-xs"
             >
-              {runningStage === 'retrieve' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" strokeWidth={1.8} />}
+              {runningStage === 'retrieve' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" strokeWidth={1.8} />}
               {l('检索', 'Retrieve')}
             </button>
             <button
               type="button"
               onClick={generateBlueprintOnly}
               disabled={!canGenerateBlueprint || runningStage !== null}
-              className="pq-button-primary h-8 px-3 text-xs"
+              className="pq-button-primary h-8 rounded-xl px-3 text-xs"
             >
-              {runningStage === 'json' && !reviewBlueprint ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" strokeWidth={1.8} />}
+              {runningStage === 'json' && !reviewBlueprint ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" strokeWidth={1.8} />}
               {l('生成大纲', 'Generate Outline')}
             </button>
             <button
               type="button"
               onClick={generateDraftFromBlueprint}
               disabled={!canGenerateDraft || runningStage !== null}
-              className="pq-button h-8 px-3 text-xs"
+              className="pq-button h-8 rounded-xl px-3 text-xs"
               title={draftButtonLabel}
               aria-label={draftButtonLabel}
             >
-              {runningStage === 'json' && reviewBlueprint ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" strokeWidth={1.8} />}
+              {runningStage === 'json' && reviewBlueprint ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" strokeWidth={1.8} />}
               {l('开始写作', 'Draft')}
             </button>
           </div>
         </div>
 
+        <nav className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {stages.map((stage, index) => {
+            const isActive = activeStage === stage.id;
+            return (
+              <button
+                key={stage.id}
+                type="button"
+                onClick={() => setActiveStage(stage.id)}
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition-all duration-150',
+                  isActive
+                    ? 'border-[var(--pq-accent-border)] bg-[var(--pq-accent-soft)] text-[var(--pq-accent)] shadow-[var(--pq-shadow-sm)]'
+                    : stage.status === 'done'
+                      ? 'border-emerald-500/20 bg-[var(--pq-success-bg)] text-[var(--pq-success)]'
+                      : 'border-[var(--pq-border)] bg-[var(--pq-surface-1)] text-[var(--pq-text-muted)] hover:border-[var(--pq-border-strong)] hover:text-[var(--pq-text)]',
+                )}
+              >
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-current/12 text-[10px] font-bold">
+                  {stage.status === 'running' ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : stage.status === 'done' ? (
+                    <CheckCircle2 className="h-3 w-3" />
+                  ) : stage.status === 'error' ? (
+                    <CircleAlert className="h-3 w-3" />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+                <span>{stage.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </header>
+
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--pq-surface-2)]/40">
         {error ? (
-          <div className="mx-5 mt-3 rounded-[var(--pq-radius-sm)] border border-[var(--pq-error)] bg-[var(--pq-error-bg)] px-3 py-2 text-xs text-[var(--pq-error)]">
+          <div className="mx-4 mt-3 rounded-[var(--pq-radius-sm)] border border-[var(--pq-error)] bg-[var(--pq-error-bg)] px-3 py-2 text-xs text-[var(--pq-error)] sm:mx-5">
             {error}
           </div>
         ) : null}
 
         {generationProgress ? (
-          <div className="mx-5 mt-3">
+          <div className="mx-4 mt-3 sm:mx-5">
             <ReviewGenerationProgressPanel progress={generationProgress} l={l} />
           </div>
         ) : null}
 
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(360px,0.9fr)_minmax(420px,1.1fr)] gap-4 overflow-hidden p-5 max-xl:grid-cols-1">
-          <section className="flex min-h-0 flex-col gap-4 overflow-y-auto pr-1">
+        <div className="min-h-0 flex-1 overflow-y-auto lg:overflow-hidden">
+          <div className="mx-auto grid max-w-[1560px] gap-4 p-4 sm:p-5 lg:h-full lg:grid-cols-[minmax(320px,0.92fr)_minmax(380px,1.08fr)]">
+            <section className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:pr-1">
             <ReviewIntentPanel
               intent={intent}
               isEnglish={isEnglish}
@@ -1395,69 +1401,70 @@ export default function ReviewWritingWorkspace() {
                 ))}
               </div>
             </div>
-          </section>
+            </section>
 
-          <section className="flex min-h-0 flex-col gap-4 overflow-y-auto pr-1">
-            <ReviewBlueprintEditor
-              blueprint={reviewBlueprint}
-              contextItems={contextItems}
-              l={l}
-              onChange={(nextBlueprint) => {
-                setReviewBlueprint(nextBlueprint);
-                setJsonDraft(null);
-                setReviewCheckpoint(null);
-              }}
-            />
-
-            <div className="grid min-h-[420px] grid-rows-[auto_minmax(0,1fr)] rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface)]">
-              <div className="flex items-center justify-between gap-3 border-b border-[var(--pq-border)] px-4 py-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--pq-text)]">
-                  <FileJson2 className="h-4 w-4 text-[var(--pq-accent)]" strokeWidth={1.9} />
-                  {l('导出数据', 'Export Data')}
-                </div>
-              </div>
-              <div className="min-h-0 p-4">
-                <JsonPreview draft={jsonDraft} />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 max-lg:grid-cols-1">
-              <div className="rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface)] p-4">
-                <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--pq-text)]">
-                  <ClipboardCheck className="h-4 w-4 text-[var(--pq-accent)]" strokeWidth={1.9} />
-                  {l('JSON 校验', 'JSON Validation')}
-                </div>
-                {jsonDraft ? (
-                  validationErrors.length === 0 ? (
-                    <div className="rounded-[var(--pq-radius-sm)] bg-[var(--pq-success-bg)] px-3 py-2 text-xs text-[var(--pq-success)]">
-                      {l('校验通过，可以使用内置模板导出 Word。', 'Validation passed. Ready to export Word with the built-in template.')}
-                    </div>
-                  ) : (
-                    <ul className="space-y-1 rounded-[var(--pq-radius-sm)] bg-[var(--pq-error-bg)] px-3 py-2 text-xs text-[var(--pq-error)]">
-                      {validationErrors.map((item) => <li key={item}>{item}</li>)}
-                    </ul>
-                  )
-                ) : (
-                  <p className="text-xs leading-5 text-[var(--pq-text-muted)]">
-                    {l('生成综述后会在这里检查必填字段、章节和引用 ID。', 'After review generation, required fields, sections, and citation IDs are checked here.')}
-                  </p>
-                )}
-              </div>
-
-              <ReviewExportCard
-                canExport={canExport}
-                exportedPath={exportedPath}
-                isExporting={runningStage === 'export'}
+            <section className="flex min-h-0 flex-col gap-4 lg:overflow-y-auto lg:pr-1">
+              <ReviewBlueprintEditor
+                blueprint={reviewBlueprint}
+                contextItems={contextItems}
                 l={l}
-                onChooseOutput={() => void chooseOutput()}
-                onExport={() => void exportDocx()}
-                onOpenOutput={() => void openReviewOutput(exportedPath)}
-                outputPath={outputPath}
-                skippedFigures={skippedExportFigures}
-                validation={exportValidation}
+                onChange={(nextBlueprint) => {
+                  setReviewBlueprint(nextBlueprint);
+                  setJsonDraft(null);
+                  setReviewCheckpoint(null);
+                }}
               />
-            </div>
-          </section>
+
+              <div className="grid min-h-[380px] grid-rows-[auto_minmax(0,1fr)] rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface)]">
+                <div className="flex items-center justify-between gap-3 border-b border-[var(--pq-border)] px-4 py-3">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[var(--pq-text)]">
+                    <FileJson2 className="h-4 w-4 text-[var(--pq-accent)]" strokeWidth={1.9} />
+                    {l('导出数据', 'Export Data')}
+                  </div>
+                </div>
+                <div className="min-h-0 p-4">
+                  <JsonPreview draft={jsonDraft} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
+                <div className="rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface)] p-4">
+                  <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--pq-text)]">
+                    <ClipboardCheck className="h-4 w-4 text-[var(--pq-accent)]" strokeWidth={1.9} />
+                    {l('JSON 校验', 'JSON Validation')}
+                  </div>
+                  {jsonDraft ? (
+                    validationErrors.length === 0 ? (
+                      <div className="rounded-[var(--pq-radius-sm)] bg-[var(--pq-success-bg)] px-3 py-2 text-xs text-[var(--pq-success)]">
+                        {l('校验通过，可以使用内置模板导出 Word。', 'Validation passed. Ready to export Word with the built-in template.')}
+                      </div>
+                    ) : (
+                      <ul className="space-y-1 rounded-[var(--pq-radius-sm)] bg-[var(--pq-error-bg)] px-3 py-2 text-xs text-[var(--pq-error)]">
+                        {validationErrors.map((item) => <li key={item}>{item}</li>)}
+                      </ul>
+                    )
+                  ) : (
+                    <p className="text-xs leading-5 text-[var(--pq-text-muted)]">
+                      {l('生成综述后会在这里检查必填字段、章节和引用 ID。', 'After review generation, required fields, sections, and citation IDs are checked here.')}
+                    </p>
+                  )}
+                </div>
+
+                <ReviewExportCard
+                  canExport={canExport}
+                  exportedPath={exportedPath}
+                  isExporting={runningStage === 'export'}
+                  l={l}
+                  onChooseOutput={() => void chooseOutput()}
+                  onExport={() => void exportDocx()}
+                  onOpenOutput={() => void openReviewOutput(exportedPath)}
+                  outputPath={outputPath}
+                  skippedFigures={skippedExportFigures}
+                  validation={exportValidation}
+                />
+              </div>
+            </section>
+          </div>
         </div>
       </main>
     </div>

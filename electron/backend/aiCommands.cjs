@@ -14,6 +14,10 @@ const {
   pickStreamTextDelta,
   readOpenAiStreamResponse,
 } = require('./utils.cjs');
+const {
+  translateBlocksMicrosoftFree,
+  translateTextMicrosoftFree,
+} = require('./microsoftTranslate.cjs');
 
 const TEST_MODEL_TIMEOUT_MS = 20_000;
 
@@ -910,6 +914,22 @@ function createAiCommands(context) {
       }
 
       return results;
+    },
+
+    async translate_text_microsoft_free({ options }) {
+      return translateTextMicrosoftFree({
+        text: options?.text ?? '',
+        sourceLanguage: options?.sourceLanguage ?? 'auto',
+        targetLanguage: options?.targetLanguage ?? 'Chinese',
+      });
+    },
+
+    async translate_blocks_microsoft_free({ options }) {
+      return translateBlocksMicrosoftFree({
+        blocks: options?.blocks ?? [],
+        sourceLanguage: options?.sourceLanguage ?? 'auto',
+        targetLanguage: options?.targetLanguage ?? 'Chinese',
+      });
     },
 
     async summarize_document_openai_compatible({ options }) {

@@ -127,6 +127,19 @@ export type SummarySourceMode = "pdf-text" | "mineru-markdown";
 export type QaSourceMode = "pdf-text" | "mineru-markdown";
 
 export type OpenAICompatibleApiMode = "chat_completions" | "responses";
+export type TranslationProvider = "microsoft-free" | "openai";
+
+export interface MicrosoftFreeTranslateOptions {
+  sourceLanguage: string;
+  targetLanguage: string;
+  blocks: TranslationBlockInput[];
+}
+
+export interface MicrosoftFreeTranslateTextOptions {
+  sourceLanguage: string;
+  targetLanguage: string;
+  text: string;
+}
 
 export interface OpenAICompatibleTranslateOptions {
   baseUrl: string;
@@ -531,6 +544,7 @@ export interface ReaderSettings {
   highlightSelectionTranslation: boolean;
   enablePdfParagraphTranslationPopover: boolean;
   autoTranslateSelection: boolean;
+  autoTranslateImportedTitles: boolean;
   smoothScroll: boolean;
   compactReading: boolean;
   showBlockMeta: boolean;
@@ -561,6 +575,8 @@ export interface ReaderSettings {
   summarySourceMode: SummarySourceMode;
   summaryOutputLanguage: string;
   qaSourceMode: QaSourceMode;
+  translationProvider: TranslationProvider;
+  selectionTranslationProvider: TranslationProvider;
   translationSourceLanguage: string;
   translationTargetLanguage: string;
   translationDisplayMode: TranslationDisplayMode;

@@ -9,7 +9,9 @@ import {
 
 import { extractTranslatableMarkdownFromMineruBlock } from "../../services/mineru";
 import {
+  translateBlocksMicrosoftFree,
   translateBlocksOpenAICompatible,
+  translateTextMicrosoftFree,
   translateTextOpenAICompatible,
 } from "../../services/translation";
 import type {
@@ -322,7 +324,9 @@ export function useDocumentTranslation({
       return;
     }
 
-    if (!translationModelPreset || !translationModelPreset.apiKey.trim()) {
+    const useMicrosoftFree = settings.translationProvider === "microsoft-free";
+
+    if (!useMicrosoftFree && (!translationModelPreset || !translationModelPreset.apiKey.trim())) {
       onOpenPreferences();
       const message = lRef.current(
         "请先在设置中填写 AI 接口 API Key",
@@ -382,14 +386,14 @@ export function useDocumentTranslation({
       }
 
       const result = await translateBlocksBestEffort({
-        apiKey: translationModelPreset.apiKey.trim(),
-        apiMode: translationModelPreset.apiMode,
-        baseUrl: translationModelPreset.baseUrl,
+        apiKey: translationModelPreset?.apiKey.trim() ?? "",
+        apiMode: translationModelPreset?.apiMode,
+        baseUrl: translationModelPreset?.baseUrl ?? "",
         batchSize: Math.max(1, settings.translationBatchSize),
         blocks: blocksToTranslate,
         concurrency: Math.max(1, settings.translationConcurrency),
         existingTranslations: resumedTranslations,
-        model: translationModelPreset.model,
+        model: translationModelPreset?.model ?? "",
         onProgress: async (progress) => {
           if (
             documentTranslationRequestIdRef.current !== requestId ||
@@ -431,7 +435,14 @@ export function useDocumentTranslation({
         sourceLanguage: settings.translationSourceLanguage,
         targetLanguage: settings.translationTargetLanguage,
         temperature: getModelRuntimeConfig(settings, "translation").temperature,
-        translateBatch: translateBlocksOpenAICompatible,
+        translateBatch: useMicrosoftFree
+          ? (options) =>
+              translateBlocksMicrosoftFree({
+                sourceLanguage: options.sourceLanguage,
+                targetLanguage: options.targetLanguage,
+                blocks: options.blocks,
+              })
+          : translateBlocksOpenAICompatible,
       });
 
       if (documentTranslationRequestIdRef.current !== requestId) {
@@ -547,6 +558,7 @@ export function useDocumentTranslation({
     setStatusMessage,
     settings.translationBatchSize,
     settings.translationConcurrency,
+    settings.translationProvider,
     settings.translationRequestsPerMinute,
     settings.translationSourceLanguage,
     settings.translationTargetLanguage,
@@ -602,7 +614,9 @@ export function useDocumentTranslation({
         return;
       }
 
-      if (!translationModelPreset || !translationModelPreset.apiKey.trim()) {
+      const useMicrosoftFree = settings.translationProvider === "microsoft-free";
+
+      if (!useMicrosoftFree && (!translationModelPreset || !translationModelPreset.apiKey.trim())) {
         onOpenPreferences();
         const message = lRef.current(
           "请先在设置中填写 AI 接口 API Key",
@@ -635,14 +649,14 @@ export function useDocumentTranslation({
 
       try {
         const result = await translateBlocksBestEffort({
-          apiKey: translationModelPreset.apiKey.trim(),
-          apiMode: translationModelPreset.apiMode,
-          baseUrl: translationModelPreset.baseUrl,
+          apiKey: translationModelPreset?.apiKey.trim() ?? "",
+          apiMode: translationModelPreset?.apiMode,
+          baseUrl: translationModelPreset?.baseUrl ?? "",
           batchSize: 1,
           blocks: [blockToTranslate],
           concurrency: 1,
           existingTranslations: {},
-          model: translationModelPreset.model,
+          model: translationModelPreset?.model ?? "",
           onProgress: async (progress) => {
             if (
               documentTranslationRequestIdRef.current !== requestId ||
@@ -675,7 +689,14 @@ export function useDocumentTranslation({
           sourceLanguage: settings.translationSourceLanguage,
           targetLanguage: settings.translationTargetLanguage,
           temperature: getModelRuntimeConfig(settings, "translation").temperature,
-          translateBatch: translateBlocksOpenAICompatible,
+          translateBatch: useMicrosoftFree
+            ? (options) =>
+                translateBlocksMicrosoftFree({
+                  sourceLanguage: options.sourceLanguage,
+                  targetLanguage: options.targetLanguage,
+                  blocks: options.blocks,
+                })
+            : translateBlocksOpenAICompatible,
         });
 
         if (documentTranslationRequestIdRef.current !== requestId) {
@@ -789,6 +810,7 @@ export function useDocumentTranslation({
       saveTranslationCache,
       setError,
       setStatusMessage,
+      settings.translationProvider,
       settings.translationRequestsPerMinute,
       settings.translationSourceLanguage,
       settings.translationTargetLanguage,
@@ -840,9 +862,13 @@ export function useDocumentTranslation({
         return;
       }
 
+      const useMicrosoftFree =
+        settings.selectionTranslationProvider === "microsoft-free";
+
       if (
-        !selectionTranslationModelPreset ||
-        !selectionTranslationModelPreset.baseUrl.trim()
+        !useMicrosoftFree &&
+        (!selectionTranslationModelPreset ||
+          !selectionTranslationModelPreset.baseUrl.trim())
       ) {
         setSelectedExcerptTranslation("");
         setSelectedExcerptError(
@@ -862,7 +888,7 @@ export function useDocumentTranslation({
         return;
       }
 
-      if (!selectionTranslationModelPreset.apiKey.trim()) {
+      if (!useMicrosoftFree && !selectionTranslationModelPreset?.apiKey.trim()) {
         setSelectedExcerptTranslation("");
         setSelectedExcerptError(
           lRef.current(
@@ -881,7 +907,7 @@ export function useDocumentTranslation({
         return;
       }
 
-      if (!selectionTranslationModelPreset.model.trim()) {
+      if (!useMicrosoftFree && !selectionTranslationModelPreset?.model.trim()) {
         setSelectedExcerptTranslation("");
         setSelectedExcerptError(
           lRef.current(
@@ -915,22 +941,28 @@ export function useDocumentTranslation({
 
       try {
         const translatedText = (
-          await translateTextOpenAICompatible({
-            baseUrl: selectionTranslationModelPreset.baseUrl,
-            apiKey: selectionTranslationModelPreset.apiKey.trim(),
-            model: selectionTranslationModelPreset.model,
-            apiMode: selectionTranslationModelPreset.apiMode,
-            temperature: getModelRuntimeConfig(settings, "selectionTranslation")
-              .temperature,
-            reasoningEffort: getModelRuntimeConfig(
-              settings,
-              "selectionTranslation",
-            ).reasoningEffort,
-            sourceLanguage: settings.translationSourceLanguage,
-            targetLanguage: settings.translationTargetLanguage,
-            text: selectedExcerpt.text,
-            requestsPerMinute: settings.translationRequestsPerMinute,
-          })
+          useMicrosoftFree
+            ? await translateTextMicrosoftFree({
+                sourceLanguage: settings.translationSourceLanguage,
+                targetLanguage: settings.translationTargetLanguage,
+                text: selectedExcerpt.text,
+              })
+            : await translateTextOpenAICompatible({
+                baseUrl: selectionTranslationModelPreset!.baseUrl,
+                apiKey: selectionTranslationModelPreset!.apiKey.trim(),
+                model: selectionTranslationModelPreset!.model,
+                apiMode: selectionTranslationModelPreset!.apiMode,
+                temperature: getModelRuntimeConfig(settings, "selectionTranslation")
+                  .temperature,
+                reasoningEffort: getModelRuntimeConfig(
+                  settings,
+                  "selectionTranslation",
+                ).reasoningEffort,
+                sourceLanguage: settings.translationSourceLanguage,
+                targetLanguage: settings.translationTargetLanguage,
+                text: selectedExcerpt.text,
+                requestsPerMinute: settings.translationRequestsPerMinute,
+              })
         ).trim();
 
         if (selectedExcerptRequestIdRef.current !== requestId) {
@@ -987,6 +1019,7 @@ export function useDocumentTranslation({
       selectedExcerpt,
       selectionTranslationModelPreset,
       setStatusMessage,
+      settings.selectionTranslationProvider,
       settings.translationRequestsPerMinute,
       settings.translationSourceLanguage,
       settings.translationTargetLanguage,

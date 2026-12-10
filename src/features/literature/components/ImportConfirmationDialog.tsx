@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { RefreshCw, X } from 'lucide-react';
 import { useAppLocale, useLocaleText } from '../../../i18n/uiLanguage';
 import { useWheelScrollDelegate } from '../../../hooks/useWheelScrollDelegate';
@@ -89,26 +90,45 @@ export default function ImportConfirmationDialog({
   const handleWheelCapture = useWheelScrollDelegate({ rootRef: panelRef });
   const editableCategories = userCategories(categories);
 
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !working) {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose, open, working]);
+
   if (!open) {
     return null;
   }
 
-  return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/42 px-4 py-6 backdrop-blur-sm dark:bg-black/56">
+  const dialog = (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 px-3 py-4 backdrop-blur-sm sm:px-4 sm:py-6 dark:bg-black/62"
+      onMouseDown={() => {
+        if (!working) onClose();
+      }}
+    >
       <div
         ref={panelRef}
         onWheelCapture={handleWheelCapture}
-        className="flex max-h-[min(760px,calc(100vh-32px))] w-[min(1120px,calc(100vw-32px))] flex-col overflow-hidden rounded-[var(--pq-radius-lg)] border border-[var(--pq-border)] bg-[var(--pq-surface-1)] text-[var(--pq-text)] shadow-[var(--pq-shadow-dialog)]"
+        onMouseDown={(event) => event.stopPropagation()}
+        className="flex max-h-[min(780px,calc(100vh-24px))] w-[min(1080px,calc(100vw-24px))] flex-col overflow-hidden rounded-[var(--pq-radius-lg)] border border-[var(--pq-border)] bg-[var(--pq-surface-1)] text-[var(--pq-text)] shadow-[var(--pq-shadow-dialog)]"
       >
-        <header className="flex items-start justify-between gap-4 border-b border-[var(--pq-border)] px-6 py-5">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--pq-text-faint)]">
+        <header className="flex items-start justify-between gap-4 border-b border-[var(--pq-border)] px-4 py-4 sm:px-6 sm:py-5">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--pq-text-faint)]">
               {l('导入确认', 'Import Confirmation')}
             </div>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight">
+            <h2 className="mt-1 text-lg font-semibold tracking-tight sm:text-2xl">
               {l('确认 PDF 元数据后再加入文献库', 'Confirm PDF metadata before adding to the library')}
             </h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--pq-text-muted)]">
+            <p className="mt-1.5 max-w-3xl text-xs leading-5 text-[var(--pq-text-muted)] sm:text-sm sm:leading-6">
               {l(
                 '系统会先从 PDF 本地信息里提取标题和 DOI，再按需优先通过 OpenAlex 补全，Crossref 作为兜底；导入前你仍然可以手动修改。',
                 'The app extracts title and DOI from the local PDF first, then enriches metadata with OpenAlex first and Crossref as fallback. You can still edit everything before import.',
@@ -120,7 +140,7 @@ export default function ImportConfirmationDialog({
             type="button"
             onClick={onClose}
             disabled={working}
-            className="pq-icon-button h-10 w-10 shrink-0 border border-[var(--pq-border)] bg-[var(--pq-surface-1)] disabled:opacity-60"
+            className="pq-icon-button h-9 w-9 shrink-0 border border-[var(--pq-border)] bg-[var(--pq-surface-1)] disabled:opacity-60"
             aria-label={l('关闭', 'Close')}
           >
             <X className="h-4 w-4" strokeWidth={1.9} />
@@ -129,7 +149,7 @@ export default function ImportConfirmationDialog({
 
         <div
           data-wheel-scroll-target
-          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-6 py-5"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-4 sm:px-6 sm:py-5"
         >
           <div className="space-y-4">
             {drafts.map((draft, index) => (
@@ -160,8 +180,8 @@ export default function ImportConfirmationDialog({
                   </button>
                 </div>
 
-                <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-                  <label className="lg:col-span-2">
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                  <label className="md:col-span-2 lg:col-span-2">
                     <FieldLabel>{l('标题', 'Title')}</FieldLabel>
                     <InputField
                       value={draft.title}
@@ -204,7 +224,7 @@ export default function ImportConfirmationDialog({
                     />
                   </label>
 
-                  <label>
+                  <label className="md:col-span-2 lg:col-span-2">
                     <FieldLabel>URL</FieldLabel>
                     <InputField
                       value={draft.url}
@@ -213,7 +233,7 @@ export default function ImportConfirmationDialog({
                     />
                   </label>
 
-                  <label className="lg:col-span-3">
+                  <label className="md:col-span-2 lg:col-span-1">
                     <FieldLabel>{l('目标分类', 'Target Category')}</FieldLabel>
                     <select
                       value={draft.categoryId}
@@ -229,7 +249,7 @@ export default function ImportConfirmationDialog({
                     </select>
                   </label>
 
-                  <label className="lg:col-span-3">
+                  <label className="md:col-span-2 lg:col-span-3">
                     <FieldLabel>{l('摘要', 'Abstract')}</FieldLabel>
                     <TextareaField
                       value={draft.abstractText}
@@ -243,19 +263,19 @@ export default function ImportConfirmationDialog({
           </div>
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pq-border)] px-6 py-4">
-          <div className="text-sm text-[var(--pq-text-muted)]">
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pq-border)] px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="text-xs text-[var(--pq-text-muted)] sm:text-sm">
             {l(`待导入 ${drafts.length} 个 PDF`, `${drafts.length} PDFs pending import`)}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onAutoFillMetadata}
               disabled={working || metadataWorking || drafts.length === 0}
-              className="pq-button px-4 py-2.5 text-sm text-[var(--pq-accent)] disabled:opacity-60"
+              className="pq-button h-9 px-3.5 text-xs text-[var(--pq-accent)] disabled:opacity-60 sm:text-sm"
             >
               <RefreshCw
-                className={metadataWorking ? 'mr-2 h-4 w-4 animate-spin' : 'mr-2 h-4 w-4'}
+                className={metadataWorking ? 'h-4 w-4 animate-spin' : 'h-4 w-4'}
                 strokeWidth={1.9}
               />
               {metadataWorking ? l('正在补全...', 'Enriching...') : l('自动补全元数据', 'Auto-Fill Metadata')}
@@ -264,7 +284,7 @@ export default function ImportConfirmationDialog({
               type="button"
               onClick={onClose}
               disabled={working}
-              className="pq-button px-4 py-2.5 text-sm disabled:opacity-60"
+              className="pq-button h-9 px-3.5 text-xs disabled:opacity-60 sm:text-sm"
             >
               {l('取消', 'Cancel')}
             </button>
@@ -272,7 +292,7 @@ export default function ImportConfirmationDialog({
               type="button"
               onClick={onConfirm}
               disabled={working || drafts.length === 0}
-              className="pq-button-primary px-5 py-2.5 text-sm disabled:opacity-60"
+              className="pq-button-primary h-9 px-4 text-xs disabled:opacity-60 sm:text-sm"
             >
               {working ? l('正在导入...', 'Importing...') : l('确认导入', 'Confirm Import')}
             </button>
@@ -281,4 +301,6 @@ export default function ImportConfirmationDialog({
       </div>
     </div>
   );
+
+  return typeof document === 'undefined' ? dialog : createPortal(dialog, document.body);
 }

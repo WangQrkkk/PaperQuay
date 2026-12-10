@@ -61,7 +61,7 @@ export default function ReaderPreferencesWindow({
   const activeSectionMeta = sections.find((section) => section.key === activeSection);
 
   const dialog = (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/62 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/60 p-2 backdrop-blur-sm sm:p-4 dark:bg-black/68">
       <button
         type="button"
         aria-label={l('关闭设置窗口', 'Close settings window')}
@@ -69,20 +69,20 @@ export default function ReaderPreferencesWindow({
         onClick={onClose}
       />
 
-      <div className="paperquay-settings relative flex h-[min(760px,calc(100vh-32px))] w-[min(1080px,calc(100vw-32px))] overflow-hidden rounded-[var(--pq-radius-lg)] border border-[var(--pq-border)] bg-[var(--pq-bg-primary)] shadow-[var(--pq-shadow-dialog)]">
+      <div className="paperquay-settings relative flex h-[min(780px,calc(100vh-20px))] w-[min(1080px,calc(100vw-20px))] flex-col overflow-hidden rounded-[var(--pq-radius-lg)] border border-[var(--pq-border)] bg-[var(--pq-bg-primary)] shadow-[var(--pq-shadow-dialog)] md:flex-row">
         <aside
           ref={sidebarRef}
           onWheelCapture={handleSidebarWheelCapture}
-          className="flex min-h-0 w-64 shrink-0 flex-col border-r border-[var(--pq-border)] bg-[var(--pq-sidebar)] px-4 py-4 backdrop-blur-xl"
+          className="flex shrink-0 flex-col border-b border-[var(--pq-border)] bg-[var(--pq-sidebar)] px-3 py-3 md:min-h-0 md:w-56 md:border-b-0 md:border-r md:px-4 md:py-4 lg:w-64"
         >
-          <div className="shrink-0 px-3 pb-4">
-            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--pq-text-faint)]">
+          <div className="hidden shrink-0 px-2 pb-4 md:block">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--pq-text-faint)]">
               {l('设置', 'Settings')}
             </div>
-            <div className="mt-2 text-2xl font-semibold tracking-tight text-[var(--pq-text)]">
-              {l('设置', 'Settings')}
+            <div className="mt-1.5 text-xl font-semibold tracking-tight text-[var(--pq-text)]">
+              {l('偏好设置', 'Preferences')}
             </div>
-            <div className="mt-2 text-sm leading-6 text-[var(--pq-text-muted)]">
+            <div className="mt-1.5 text-xs leading-5 text-[var(--pq-text-muted)]">
               {l(
                 '像桌面应用一样管理文库、阅读、解析与模型能力。',
                 'Manage library, reading, parsing, and model capabilities in a desktop-first workflow.',
@@ -92,7 +92,7 @@ export default function ReaderPreferencesWindow({
 
           <div
             data-wheel-scroll-target
-            className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-y-contain pr-1"
+            className="flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] md:min-h-0 md:flex-1 md:flex-col md:space-y-1 md:overflow-x-visible md:overflow-y-auto md:overscroll-y-contain md:pr-1 [&::-webkit-scrollbar]:hidden"
           >
             {sections.map((section) => (
               <button
@@ -100,15 +100,15 @@ export default function ReaderPreferencesWindow({
                 type="button"
                 onClick={() => setActiveSection(section.key)}
                 className={clsx(
-                  'flex w-full items-start gap-3 rounded-[var(--pq-radius-md)] px-3 py-3 text-left transition-all duration-200',
+                  'flex shrink-0 items-center gap-2 rounded-[var(--pq-radius-sm)] px-3 py-2 text-left transition-all duration-150 md:w-full md:items-start md:gap-3 md:rounded-[var(--pq-radius-md)] md:py-2.5',
                   activeSection === section.key
-                    ? 'bg-[var(--pq-accent-soft)] text-[var(--pq-accent)] ring-1 ring-[var(--pq-focus-ring)]'
+                    ? 'bg-[var(--pq-accent-soft)] text-[var(--pq-accent)] ring-1 ring-[var(--pq-accent-ring)]'
                     : 'text-[var(--pq-text-muted)] hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]',
                 )}
               >
                 <span
                   className={clsx(
-                    'mt-0.5',
+                    'shrink-0 md:mt-0.5',
                     activeSection === section.key
                       ? 'text-[var(--pq-accent)]'
                       : 'text-[var(--pq-text-faint)]',
@@ -117,10 +117,12 @@ export default function ReaderPreferencesWindow({
                   {section.icon}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-medium">{section.title}</span>
+                  <span className="block whitespace-nowrap text-xs font-medium md:whitespace-normal md:text-sm">
+                    {section.title}
+                  </span>
                   <span
                     className={clsx(
-                      'mt-1 block text-xs leading-5',
+                      'mt-0.5 hidden text-xs leading-5 md:block',
                       activeSection === section.key
                         ? 'text-[var(--pq-text-muted)]'
                         : 'text-[var(--pq-text-faint)]',
@@ -133,7 +135,7 @@ export default function ReaderPreferencesWindow({
             ))}
           </div>
 
-          <div className="mt-4 shrink-0 rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface-1)] p-3 text-xs leading-5 text-[var(--pq-text-muted)]">
+          <div className="mt-4 hidden shrink-0 rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface-1)] p-3 text-xs leading-5 text-[var(--pq-text-muted)] md:block">
             {l(
               `当前翻译缓存：${translatedCount} 个结构块`,
               `Translation cache: ${translatedCount} blocks`,
@@ -144,14 +146,14 @@ export default function ReaderPreferencesWindow({
         <section
           ref={contentRef}
           onWheelCapture={handleContentWheelCapture}
-          className="flex min-w-0 flex-1 flex-col"
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          <header className="flex items-center justify-between border-b border-[var(--pq-border)] bg-[var(--pq-surface-1)] px-6 py-4 backdrop-blur-xl">
-            <div>
-              <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--pq-text-faint)]">
+          <header className="flex items-center justify-between gap-3 border-b border-[var(--pq-border)] bg-[var(--pq-surface-1)] px-4 py-3.5 sm:px-6 sm:py-4">
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--pq-text-faint)]">
                 {activeSectionMeta?.title}
               </div>
-              <div className="mt-1 text-lg font-semibold text-[var(--pq-text)]">
+              <div className="mt-0.5 truncate text-base font-semibold text-[var(--pq-text)] sm:text-lg">
                 {activeSectionMeta?.description}
               </div>
             </div>
@@ -159,23 +161,25 @@ export default function ReaderPreferencesWindow({
             <button
               type="button"
               onClick={onClose}
-              className="pq-button px-3 py-2 text-sm"
+              className="pq-button h-9 shrink-0 px-3 text-xs sm:text-sm"
             >
-              <X className="mr-2 h-4 w-4" strokeWidth={1.8} />
+              <X className="h-4 w-4" strokeWidth={1.8} />
               {l('关闭', 'Close')}
             </button>
           </header>
 
           <div
             data-wheel-scroll-target
-            className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-6 py-6 pb-10"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-4 pb-10 sm:px-6 sm:py-6"
           >
-            <ReaderPreferencesContent
-              activeSection={activeSection}
-              l={l}
-              settings={settings}
-              {...contentProps}
-            />
+            <div className="mx-auto max-w-3xl">
+              <ReaderPreferencesContent
+                activeSection={activeSection}
+                l={l}
+                settings={settings}
+                {...contentProps}
+              />
+            </div>
           </div>
         </section>
       </div>

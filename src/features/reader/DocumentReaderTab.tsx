@@ -464,12 +464,22 @@ function DocumentReaderTab({
   const selectedQaSessionLoading = Boolean(
     activeQaSession && qaRunningSessionIds.includes(activeQaSession.id),
   );
-  const translationConfigured = Boolean(
-    translationModelPreset &&
-      translationModelPreset.apiKey.trim() &&
-      translationModelPreset.baseUrl.trim() &&
-      translationModelPreset.model.trim(),
-  );
+  const selectionTranslationConfigured =
+    settings.selectionTranslationProvider === 'microsoft-free' ||
+    Boolean(
+      selectionTranslationModelPreset &&
+        selectionTranslationModelPreset.apiKey.trim() &&
+        selectionTranslationModelPreset.baseUrl.trim() &&
+        selectionTranslationModelPreset.model.trim(),
+    );
+  const translationConfigured =
+    settings.translationProvider === 'microsoft-free' ||
+    Boolean(
+      translationModelPreset &&
+        translationModelPreset.apiKey.trim() &&
+        translationModelPreset.baseUrl.trim() &&
+        translationModelPreset.model.trim(),
+    );
   const summaryConfigured = Boolean(
     summaryModelPreset &&
       summaryModelPreset.apiKey.trim() &&
@@ -1018,6 +1028,7 @@ function DocumentReaderTab({
       nextStatus: string,
       options?: {
         syncPdfHighlight?: boolean;
+        scrollPdfHighlight?: boolean;
         syncBlockList?: boolean;
       },
     ) => {
@@ -1028,7 +1039,7 @@ function DocumentReaderTab({
       setHoveredBlockId(block.blockId);
       setActivePdfHighlight(nextPdfHighlight);
 
-      if (nextPdfHighlight) {
+      if (nextPdfHighlight && options?.scrollPdfHighlight !== false) {
         setPdfHighlightSignal((current) => current + 1);
       }
 
@@ -2140,7 +2151,6 @@ function DocumentReaderTab({
 
       if (highlightTarget) {
         setActivePdfHighlight(highlightTarget);
-        setPdfHighlightSignal((current) => current + 1);
       }
 
       return;
@@ -2151,7 +2161,11 @@ function DocumentReaderTab({
       : null;
 
     if (targetBlock) {
-      activateBlock(targetBlock, '', { syncPdfHighlight: true });
+      activateBlock(targetBlock, '', {
+        syncPdfHighlight: true,
+        scrollPdfHighlight: false,
+        syncBlockList: false,
+      });
     }
   }, [
     activateBlock,
@@ -3663,7 +3677,7 @@ function DocumentReaderTab({
     if (
       !selectedExcerpt ||
       selectedExcerpt.origin === 'pdf-block' ||
-      !translationConfigured ||
+      !selectionTranslationConfigured ||
       !settings.enableSelectionTranslation ||
       !settings.autoTranslateSelection
     ) {
@@ -3681,9 +3695,9 @@ function DocumentReaderTab({
   }, [
     handleTranslateSelectedExcerpt,
     selectedExcerpt,
+    selectionTranslationConfigured,
     settings.autoTranslateSelection,
     settings.enableSelectionTranslation,
-    translationConfigured,
   ]);
 
   useEffect(() => {

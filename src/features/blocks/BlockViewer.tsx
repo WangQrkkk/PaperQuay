@@ -582,82 +582,79 @@ function BlockViewer({
   return (
     <div
       ref={containerRef}
-      className="flex h-full min-h-0 flex-col bg-[radial-gradient(circle_at_top,#ffffff,#f8fafc_34%,#f5f5f4_100%)] text-slate-900 dark:bg-[var(--pq-bg-primary)] dark:text-[var(--pq-text)]"
+      className="flex h-full min-h-0 flex-col bg-[var(--pq-bg-primary)] text-[var(--pq-text)]"
       onMouseUp={active ? () => scheduleSelectionCommit() : undefined}
       onKeyUp={active ? () => scheduleSelectionCommit() : undefined}
     >
-      <div className="sticky top-0 z-40 px-4 pt-4">
-        <div className="mx-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-2xl border border-white/80 bg-white/72 px-3 py-2 shadow-[0_10px_22px_rgba(15,23,42,0.05)] backdrop-blur-xl dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:shadow-none">
-          <div className="flex items-center gap-2 rounded-full bg-slate-50 px-2.5 py-1 text-sm text-slate-600 dark:bg-[var(--pq-surface-2)] dark:text-[var(--pq-text-muted)]">
-            <SearchCode className="h-4 w-4 text-slate-400 dark:text-[var(--pq-text-faint)]" strokeWidth={1.8} />
-            <span className="hidden sm:inline">{l('Structured Reading', 'Structured Reading')}</span>
-          </div>
+      <div className="sticky top-0 z-40 border-b border-[var(--pq-border)] bg-[var(--pq-surface-1)]/92 px-3 py-2 backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-[920px] flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center gap-1.5 rounded-full bg-[var(--pq-surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--pq-text-muted)]">
+              <SearchCode className="h-3.5 w-3.5 text-[var(--pq-accent)]" strokeWidth={1.8} />
+              <span className="hidden sm:inline">{l('结构化阅读', 'Structured Reading')}</span>
+            </div>
 
-          <span className="pq-badge-neutral rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-500">
-            {l(`${visibleBlocks.length} 个块`, `${visibleBlocks.length} blocks`)}
-          </span>
-          <span className="pq-badge-state rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-500">
-            {l(`${translatedCount} 个译文块`, `${translatedCount} translated blocks`)}
-          </span>
-
-          <div className="flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 text-xs text-slate-600 dark:border-white/10 dark:bg-[var(--pq-surface-2)] dark:text-[var(--pq-text-muted)]">
-            {displayModeOptions.map((option) => {
-              const selected = option.mode === activeDisplayMode;
-
-              return (
-                <button
-                  key={option.mode}
-                  type="button"
-                  disabled={option.disabled}
-                  onClick={() => onTranslationDisplayModeChange?.(option.mode)}
-                  className={cn(
-                    'rounded-full px-3 py-1.5 font-medium transition-all duration-200',
-                    selected
-                      ? 'bg-slate-900 text-white dark:bg-[var(--pq-accent)] dark:text-[var(--pq-accent-text)]'
-                      : 'text-slate-500 hover:bg-slate-100 dark:text-[var(--pq-text-muted)] dark:hover:bg-[var(--pq-surface-3)]',
-                    option.disabled &&
-                      'cursor-not-allowed opacity-45 hover:bg-transparent dark:hover:bg-transparent',
-                  )}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-1 rounded-full border border-slate-200 bg-white px-1.5 py-1 text-sm text-slate-600 dark:border-white/10 dark:bg-[var(--pq-surface-2)] dark:text-[var(--pq-text-muted)]">
-            <button
-              type="button"
-              onClick={() => updateContentScale(-CONTENT_SCALE_STEP)}
-              className="rounded-full p-1.5 transition-all duration-200 hover:bg-slate-100 dark:hover:bg-[var(--pq-surface-3)]"
-              aria-label={l('缩小正文', 'Zoom out content')}
-            >
-              <ZoomOut className="h-4 w-4" strokeWidth={1.9} />
-            </button>
-            <span className="min-w-[54px] text-center text-sm font-medium text-slate-700 dark:text-[var(--pq-text)]">
-              {Math.round(contentScale * 100)}%
+            <span className="pq-chip px-2.5 py-0.5 text-[11px] font-medium">
+              {l(`${visibleBlocks.length} 块`, `${visibleBlocks.length} blocks`)}
             </span>
-            <button
-              type="button"
-              onClick={() => updateContentScale(CONTENT_SCALE_STEP)}
-              className="rounded-full p-1.5 transition-all duration-200 hover:bg-slate-100 dark:hover:bg-[var(--pq-surface-3)]"
-              aria-label={l('放大正文', 'Zoom in content')}
-            >
-              <ZoomIn className="h-4 w-4" strokeWidth={1.9} />
-            </button>
+            <span className="pq-chip px-2.5 py-0.5 text-[11px] font-medium">
+              {l(`${translatedCount} 译文`, `${translatedCount} translated`)}
+            </span>
           </div>
 
-          <span className="hidden rounded-full bg-slate-50 px-3 py-1 text-xs text-slate-400 lg:inline dark:bg-[var(--pq-surface-2)] dark:text-[var(--pq-text-faint)]">
-            {l(
-              '点击块可反向定位到 PDF 几何区域',
-              'Click a block to jump back to the PDF geometry region',
-            )}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center gap-0.5 rounded-full border border-[var(--pq-border)] bg-[var(--pq-surface-2)] p-0.5 text-xs">
+              {displayModeOptions.map((option) => {
+                const selected = option.mode === activeDisplayMode;
+
+                return (
+                  <button
+                    key={option.mode}
+                    type="button"
+                    disabled={option.disabled}
+                    onClick={() => onTranslationDisplayModeChange?.(option.mode)}
+                    className={cn(
+                      'rounded-full px-2.5 py-1 text-xs font-medium transition-all duration-150',
+                      selected
+                        ? 'bg-[var(--pq-accent-button-bg)] text-[var(--pq-accent-button-text)] shadow-[var(--pq-shadow-sm)]'
+                        : 'text-[var(--pq-text-muted)] hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]',
+                      option.disabled &&
+                        'cursor-not-allowed opacity-45 hover:bg-transparent',
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-0.5 rounded-full border border-[var(--pq-border)] bg-[var(--pq-surface-2)] px-1 py-0.5 text-xs text-[var(--pq-text-muted)]">
+              <button
+                type="button"
+                onClick={() => updateContentScale(-CONTENT_SCALE_STEP)}
+                className="rounded-full p-1 transition hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]"
+                aria-label={l('缩小正文', 'Zoom out content')}
+              >
+                <ZoomOut className="h-3.5 w-3.5" strokeWidth={1.9} />
+              </button>
+              <span className="min-w-[44px] text-center text-xs font-medium tabular-nums text-[var(--pq-text)]">
+                {Math.round(contentScale * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => updateContentScale(CONTENT_SCALE_STEP)}
+                className="rounded-full p-1 transition hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]"
+                aria-label={l('放大正文', 'Zoom in content')}
+              >
+                <ZoomIn className="h-3.5 w-3.5" strokeWidth={1.9} />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className={cn('min-h-0 flex-1 overflow-y-auto', compactMode ? 'px-6 py-6' : 'px-8 py-8')}>
-        <article className={cn('mx-auto max-w-[960px]', compactMode ? 'pb-12' : 'pb-16')}>
+      <div className={cn('min-h-0 flex-1 overflow-y-auto', compactMode ? 'px-4 py-5 sm:px-6' : 'px-4 py-6 sm:px-8')}>
+        <article className={cn('mx-auto max-w-[880px]', compactMode ? 'pb-12' : 'pb-16')}>
           <div className="space-y-1">
             {renderableBlocks.map((renderable) => (
               <BlockItem
@@ -679,8 +676,8 @@ function BlockViewer({
           </div>
 
           <div className="mt-8 flex justify-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-400 shadow-sm dark:border-white/10 dark:bg-[var(--pq-surface-1)] dark:text-[var(--pq-text-faint)] dark:shadow-none">
-              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.9} />
+            <div className="pq-chip px-3 py-1.5 text-xs">
+              <Sparkles className="h-3.5 w-3.5 text-[var(--pq-accent)]" strokeWidth={1.9} />
               {l(
                 '左侧 PDF 与右侧结构块保持几何联动',
                 'The PDF on the left stays geometrically linked with the structured blocks on the right',

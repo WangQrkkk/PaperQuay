@@ -129,7 +129,7 @@ export function ReviewIntentPanel({
           className="pq-input min-h-[120px] w-full resize-none px-3 py-2 text-sm leading-6"
           placeholder={l('例如：请围绕多模态 RAG 在论文阅读中的应用写一篇中文综述，重点比较方法路线、数据集、局限和未来方向。', 'For example: Write an English review about multimodal RAG for paper reading, focusing on methods, datasets, limitations, and future directions.')}
         />
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <label className="text-xs font-medium text-[var(--pq-text-muted)]">
             <span className="mb-1 block">{l('综述类型', 'Review Type')}</span>
             <select

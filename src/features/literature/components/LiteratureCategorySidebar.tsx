@@ -5,11 +5,14 @@ import {
   ChevronRight,
   FolderPlus,
   Pencil,
+  Plus,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useAppLocale, useLocaleText } from '../../../i18n/uiLanguage';
 import type {
   LiteratureCategory,
+  LiteratureTag,
 } from '../../../types/library';
 import { useWheelScrollDelegate } from '../../../hooks/useWheelScrollDelegate';
 import {
@@ -21,6 +24,9 @@ import {
 interface LiteratureCategorySidebarProps {
   categories: FlatLiteratureCategory[];
   selectedCategoryId: string | null;
+  tags?: LiteratureTag[];
+  selectedTagId?: string | null;
+  onSelectTag?: (tagId: string | null) => void;
   onCreateCategory: (parentCategory?: LiteratureCategory | null) => void;
   onSelectCategory: (categoryId: string) => void;
   onRenameCategory: (category: LiteratureCategory) => void;
@@ -31,6 +37,7 @@ interface LiteratureCategorySidebarProps {
     event: DragEvent<HTMLButtonElement>,
     category: LiteratureCategory,
   ) => void;
+  onClose?: () => void;
 }
 
 interface CategoryContextMenuState {
@@ -39,9 +46,29 @@ interface CategoryContextMenuState {
   category: FlatLiteratureCategory | null;
 }
 
+const TAG_DOT_COLORS = [
+  '#0d9488',
+  '#3b82f6',
+  '#8b5cf6',
+  '#ec4899',
+  '#f59e0b',
+  '#10b981',
+];
+
+function tagDotColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  }
+  return TAG_DOT_COLORS[Math.abs(hash) % TAG_DOT_COLORS.length];
+}
+
 export default function LiteratureCategorySidebar({
   categories,
   selectedCategoryId,
+  tags = [],
+  selectedTagId = null,
+  onSelectTag,
   onCreateCategory,
   onSelectCategory,
   onRenameCategory,
@@ -49,6 +76,7 @@ export default function LiteratureCategorySidebar({
   onCategoryMove,
   externalDragOverCategoryId = null,
   onCategoryDrop,
+  onClose,
 }: LiteratureCategorySidebarProps) {
   const l = useLocaleText();
   const locale = useAppLocale();
@@ -56,7 +84,10 @@ export default function LiteratureCategorySidebar({
   const handleWheelCapture = useWheelScrollDelegate({ rootRef });
   const [contextMenu, setContextMenu] = useState<CategoryContextMenuState | null>(null);
   const [collapsedCategoryIds, setCollapsedCategoryIds] = useState<Set<string>>(() => new Set());
+  const [draggingCategoryId, setDraggingCategoryId] = useState<string | null>(null);
   const [dragOverCategoryId, setDragOverCategoryId] = useState<string | null>(null);
+  const [rootDragOver, setRootDragOver] = useState(false);
+
   const categoryIdsWithChildren = new Set(
     categories
       .filter((category) => category.parentId)
@@ -141,8 +172,15 @@ export default function LiteratureCategorySidebar({
       return;
     }
 
+    setDraggingCategoryId(category.id);
     event.dataTransfer.setData('application/x-paperquay-category-id', category.id);
     event.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleCategoryDragEnd = () => {
+    setDraggingCategoryId(null);
+    setDragOverCategoryId(null);
+    setRootDragOver(false);
   };
 
   const handleCategoryRowDrop = (
@@ -151,6 +189,7 @@ export default function LiteratureCategorySidebar({
   ) => {
     event.preventDefault();
     setDragOverCategoryId(null);
+    setRootDragOver(false);
 
     const draggedCategoryId = event.dataTransfer.getData('application/x-paperquay-category-id');
 
@@ -167,6 +206,7 @@ export default function LiteratureCategorySidebar({
   const handleRootDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setDragOverCategoryId(null);
+    setRootDragOver(false);
 
     const draggedCategoryId = event.dataTransfer.getData('application/x-paperquay-category-id');
 
@@ -183,15 +223,21 @@ export default function LiteratureCategorySidebar({
     const collapsed = hasChildren && collapsedCategoryIds.has(category.id);
     const canDropOnCategory = !category.isSystem;
     const dragOver = dragOverCategoryId === category.id || externalDragOverCategoryId === category.id;
+    const isSelected = selectedCategoryId === category.id && !selectedTagId;
 
     return (
-      <div key={category.id} className="group flex items-center gap-1">
+      <div key={category.id} className="group flex items-center">
         <button
           type="button"
           data-paperquay-category-drop-id={!category.isSystem ? category.id : undefined}
+          data-paperquay-category-name={!category.isSystem ? category.name : undefined}
           draggable={!category.isSystem}
           onDragStart={(event) => handleCategoryDragStart(event, category)}
-          onClick={() => onSelectCategory(category.id)}
+          onDragEnd={handleCategoryDragEnd}
+          onClick={() => {
+            onSelectTag?.(null);
+            onSelectCategory(category.id);
+          }}
           onContextMenu={(event) => openContextMenu(event, category)}
           onDoubleClick={() => {
             if (hasChildren && !category.isSystem) {
@@ -217,18 +263,20 @@ export default function LiteratureCategorySidebar({
               setDragOverCategoryId((current) => (current === category.id ? null : current));
             }
           }}
-          onDrop={(event) => handleCategoryRowDrop(event, category)}
+          onDrop={(event) => {
+            setDraggingCategoryId(null);
+            handleCategoryRowDrop(event, category);
+          }}
           className={clsx(
-            'flex min-w-0 flex-1 items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] transition',
+            'flex min-w-0 flex-1 items-center justify-between rounded-[10px] px-2.5 py-[7px] text-left text-[13px] transition-all duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)]',
+            draggingCategoryId === category.id && 'opacity-45',
             dragOver
-              ? 'bg-[var(--pq-accent-soft)] text-[var(--pq-accent)] ring-1 ring-[var(--pq-accent-ring)]'
-              : selectedCategoryId === category.id
-              ? 'bg-[var(--pq-accent-soft)] text-[var(--pq-accent)] shadow-[0_8px_20px_var(--pq-accent-shadow)] ring-1 ring-[var(--pq-accent-ring)]'
-              : category.isSystem
-                ? 'text-[var(--pq-text)] hover:bg-white/70 dark:hover:bg-white/8'
-                : 'text-[var(--pq-text-muted)] hover:bg-white/70 hover:text-[var(--pq-text)] dark:hover:bg-white/8',
+              ? 'bg-[var(--pq-accent-soft)] font-medium text-[var(--pq-accent)] ring-1 ring-[var(--pq-accent-border-strong)]'
+              : isSelected
+                ? 'bg-[var(--pq-accent-soft)] font-medium text-[var(--pq-accent)]'
+                : 'text-[var(--pq-text-muted)] hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]',
           )}
-          style={{ paddingLeft: `${12 + category.depth * 18}px` }}
+          style={{ paddingLeft: `${10 + category.depth * 16}px` }}
           aria-expanded={hasChildren ? !collapsed : undefined}
         >
           <span className="flex min-w-0 items-center gap-2">
@@ -249,27 +297,30 @@ export default function LiteratureCategorySidebar({
                 }}
                 title={collapsed ? l('展开分类', 'Expand category') : l('折叠分类', 'Collapse category')}
                 className={clsx(
-                  'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-lg transition hover:bg-black/5 dark:hover:bg-white/10',
-                  selectedCategoryId === category.id ? 'text-white' : 'text-slate-400 dark:text-[#8d8d8d]',
+                  'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition hover:bg-[var(--pq-hover)]',
+                  isSelected ? 'text-[var(--pq-accent)]' : 'text-[var(--pq-text-faint)]',
                 )}
               >
                 <ChevronRight
-                  className={clsx('h-3.5 w-3.5 transition-transform', !collapsed && 'rotate-90')}
-                  strokeWidth={2}
+                  className={clsx('h-3 w-3 transition-transform', !collapsed && 'rotate-90')}
+                  strokeWidth={2.1}
                 />
               </span>
-            ) : (
-              <span className="h-5 w-5 shrink-0" />
-            )}
-            <span className="shrink-0">{categoryIcon(category)}</span>
+            ) : null}
+            <span
+              className={clsx(
+                'shrink-0',
+                isSelected ? 'text-[var(--pq-accent)]' : 'text-[var(--pq-text-faint)] group-hover:text-[var(--pq-text-muted)]',
+              )}
+            >
+              {categoryIcon(category)}
+            </span>
             <span className="truncate">{categoryDisplayName(category, locale)}</span>
           </span>
           <span
             className={clsx(
-              'ml-2 shrink-0 rounded-full px-2 py-0.5 text-[11px]',
-              selectedCategoryId === category.id
-                ? 'bg-white/75 text-[var(--pq-accent)] dark:bg-white/14'
-                : 'bg-white/62 text-[var(--pq-text-faint)] dark:bg-white/8',
+              'ml-2 shrink-0 text-[11.5px] font-medium tabular-nums',
+              isSelected ? 'text-[var(--pq-accent)]' : 'text-[var(--pq-text-faint)]',
             )}
           >
             {category.paperCount}
@@ -283,53 +334,139 @@ export default function LiteratureCategorySidebar({
     <aside
       ref={rootRef}
       onWheelCapture={handleWheelCapture}
-      className="pq-library-pane flex h-full min-h-0 flex-col overflow-hidden border-r"
+      className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--pq-sidebar)] select-none"
     >
-      <div className="pq-toolbar px-3.5 py-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8a8f94] dark:text-[#a0a0a0]">
-              PaperQuay
-            </div>
-            <div className="mt-0.5 text-base font-semibold tracking-tight text-[#202124] dark:text-[#e8e8e8]">
-              {l('本地文库', 'Local Library')}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onCreateCategory(null)}
-            className="pq-icon-button h-8 w-8 border border-[var(--pq-border)] bg-white/65 dark:bg-white/6"
-            title={l('新建分类', 'New Category')}
-          >
-            <FolderPlus className="h-4 w-4" strokeWidth={1.9} />
-          </button>
-        </div>
-      </div>
-
       <div
         data-wheel-scroll-target
-        className="h-0 min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-2 py-2.5"
+        className="h-0 min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-2.5 py-2"
       >
-        <div className="mb-3 space-y-1">
-          {systemCategories.map(renderCategoryRow)}
+        <div className="mb-4">
+          <div className="mb-1 flex items-center justify-between px-2.5">
+            <span className="text-[11px] font-medium text-[var(--pq-text-faint)]">
+              {l('文库', 'Library')}
+            </span>
+            {onClose ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="pq-icon-button h-6 w-6"
+                title={l('收起侧栏', 'Close Sidebar')}
+                aria-label={l('收起侧栏', 'Close Sidebar')}
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.9} />
+              </button>
+            ) : null}
+          </div>
+          <div className="space-y-0.5">
+            {systemCategories.map(renderCategoryRow)}
+          </div>
         </div>
 
         <div
+          className={clsx(
+            'mb-4 rounded-[12px] transition-all duration-[180ms]',
+            rootDragOver && 'bg-[var(--pq-accent-soft)] p-1 ring-1 ring-[var(--pq-accent-ring)]',
+          )}
           onDragOver={(event) => {
             if (event.dataTransfer.types.includes('application/x-paperquay-category-id')) {
               event.preventDefault();
+              setRootDragOver(true);
+            }
+          }}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setRootDragOver(false);
             }
           }}
           onDrop={handleRootDrop}
           onContextMenu={(event) => openContextMenu(event, null)}
-          className="mb-2 rounded-xl border border-dashed border-[var(--pq-border)] bg-white/32 px-2.5 py-2 text-xs text-[var(--pq-text-muted)] transition hover:border-[var(--pq-accent-border-strong)] hover:bg-[var(--pq-accent-soft)] hover:text-[var(--pq-accent)]"
         >
-          {l('拖动分类到这里可移到顶层；右键可新建顶层分类。', 'Drop a category here to move it to the root level. Right-click to create a root category.')}
+          <div className="mb-1 flex items-center justify-between px-2.5">
+            <span className="text-[11px] font-medium text-[var(--pq-text-faint)]">
+              {l('研究分类', 'Collections')}
+            </span>
+            <button
+              type="button"
+              onClick={() => onCreateCategory(null)}
+              className="pq-icon-button h-6 w-6"
+              title={l('新建分类（右键也可新建）', 'New Category')}
+              aria-label={l('新建分类', 'New Category')}
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
+          </div>
+          {draggingCategoryId ? (
+            <div
+              className={clsx(
+                'mx-1.5 mb-1.5 rounded-[10px] border border-dashed px-2.5 py-1.5 text-center text-[11px] font-medium transition-all duration-[180ms]',
+                rootDragOver
+                  ? 'border-[var(--pq-accent)] bg-[var(--pq-accent-soft)] text-[var(--pq-accent)]'
+                  : 'border-[var(--pq-border-strong)] bg-[var(--pq-surface-1)]/60 text-[var(--pq-text-muted)]',
+              )}
+            >
+              {l('松开鼠标移至顶层分类', 'Drop here to move to top level')}
+            </div>
+          ) : null}
+          {userCategories.length > 0 ? (
+            <div className="space-y-0.5">
+              {userCategories.map(renderCategoryRow)}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onCreateCategory(null)}
+              className="w-full rounded-[10px] px-2.5 py-2 text-left text-[11.5px] text-[var(--pq-text-faint)] transition hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text-muted)]"
+            >
+              {l('右键或点击 + 新建分类', 'Right-click or + to add')}
+            </button>
+          )}
         </div>
 
-        <div className="space-y-1">
-          {userCategories.map(renderCategoryRow)}
-        </div>
+        {tags.length > 0 ? (
+          <div className="mb-4">
+            <div className="mb-1.5 flex items-center justify-between px-2.5">
+              <span className="text-[11px] font-medium text-[var(--pq-text-faint)]">
+                {l('标签', 'Tags')}
+              </span>
+              {selectedTagId ? (
+                <button
+                  type="button"
+                  onClick={() => onSelectTag?.(null)}
+                  className="text-[10.5px] font-medium text-[var(--pq-accent)] hover:underline"
+                >
+                  {l('清除', 'Clear')}
+                </button>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap gap-1.5 px-1.5">
+              {tags.map((tag) => {
+                const active = selectedTagId === tag.id;
+                const dotColor = tagDotColor(tag.name);
+
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSelectTag?.(active ? null : tag.id)}
+                    className={clsx(
+                      'inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-all duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)]',
+                      active
+                        ? 'bg-[var(--pq-accent-soft)] text-[var(--pq-accent)] ring-1 ring-[var(--pq-accent-ring)]'
+                        : 'bg-[var(--pq-surface-1)]/75 text-[var(--pq-text-muted)] hover:bg-[var(--pq-surface-1)] hover:text-[var(--pq-text)] dark:bg-white/[0.05] dark:hover:bg-white/[0.09]',
+                    )}
+                  >
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: dotColor }}
+                    />
+                    <span className="truncate">#{tag.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {contextMenu ? createPortal(
@@ -342,7 +479,7 @@ export default function LiteratureCategorySidebar({
           }}
         >
           <div
-            className="pq-acrylic min-w-52 overflow-hidden py-1.5"
+            className="pq-acrylic min-w-48 overflow-hidden p-1.5"
             style={{
               left: contextMenu.x,
               top: contextMenu.y,
@@ -363,9 +500,9 @@ export default function LiteratureCategorySidebar({
                     }
                     closeContextMenu();
                   }}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-100 dark:text-[#e0e0e0] dark:hover:bg-[#2f2f2f]"
+                  className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[13px] text-[var(--pq-text)] transition hover:bg-[var(--pq-hover)]"
                 >
-                  <FolderPlus className="h-4 w-4 text-teal-600 dark:text-[#79c6c9]" strokeWidth={1.9} />
+                  <FolderPlus className="h-4 w-4 text-[var(--pq-accent)]" strokeWidth={1.9} />
                   {l('新建子分类', 'New Subcategory')}
                 </button>
                 {contextMenuCategoryHasChildren ? (
@@ -379,11 +516,11 @@ export default function LiteratureCategorySidebar({
                       }
                       closeContextMenu();
                     }}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-100 dark:text-[#e0e0e0] dark:hover:bg-[#2f2f2f]"
+                    className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[13px] text-[var(--pq-text)] transition hover:bg-[var(--pq-hover)]"
                   >
                     <ChevronRight
                       className={clsx(
-                        'h-4 w-4 text-slate-500 transition-transform dark:text-[#a0a0a0]',
+                        'h-4 w-4 text-[var(--pq-text-muted)] transition-transform',
                         !collapsedCategoryIds.has(contextMenu.category.id) && 'rotate-90',
                       )}
                       strokeWidth={1.9}
@@ -403,12 +540,12 @@ export default function LiteratureCategorySidebar({
                     }
                     closeContextMenu();
                   }}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-100 dark:text-[#e0e0e0] dark:hover:bg-[#2f2f2f]"
+                  className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[13px] text-[var(--pq-text)] transition hover:bg-[var(--pq-hover)]"
                 >
-                  <Pencil className="h-4 w-4 text-slate-500 dark:text-[#a0a0a0]" strokeWidth={1.9} />
+                  <Pencil className="h-4 w-4 text-[var(--pq-text-muted)]" strokeWidth={1.9} />
                   {l('重命名分类', 'Rename Category')}
                 </button>
-                <div className="my-1 border-t border-slate-100 dark:border-white/10" />
+                <div className="my-1 border-t border-[var(--pq-border-subtle)]" />
                 <button
                   type="button"
                   onClick={() => {
@@ -419,7 +556,7 @@ export default function LiteratureCategorySidebar({
                     }
                     closeContextMenu();
                   }}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-rose-600 transition hover:bg-rose-50 dark:text-rose-200 dark:hover:bg-rose-400/10"
+                  className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[13px] text-[var(--pq-danger)] transition hover:bg-[var(--pq-error-bg)]"
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={1.9} />
                   {l('删除分类', 'Delete Category')}
@@ -432,9 +569,9 @@ export default function LiteratureCategorySidebar({
                   onCreateCategory(null);
                   closeContextMenu();
                 }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-slate-100 dark:text-[#e0e0e0] dark:hover:bg-[#2f2f2f]"
+                className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[13px] text-[var(--pq-text)] transition hover:bg-[var(--pq-hover)]"
               >
-                <FolderPlus className="h-4 w-4 text-teal-600 dark:text-[#79c6c9]" strokeWidth={1.9} />
+                <FolderPlus className="h-4 w-4 text-[var(--pq-accent)]" strokeWidth={1.9} />
                 {l('新建顶层分类', 'New Root Category')}
               </button>
             )}
@@ -445,4 +582,3 @@ export default function LiteratureCategorySidebar({
     </aside>
   );
 }
-

@@ -1542,8 +1542,16 @@ export function NoteEditor({
 
   if (!note) {
     return (
-      <div className="flex h-full min-h-[260px] items-center justify-center rounded-[var(--pq-radius-md)] border border-dashed border-[var(--pq-border)] bg-[var(--pq-surface-1)] px-4 text-center text-sm leading-6 text-[var(--pq-text-muted)]">
-        {TEXT.noNote}
+      <div className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-2xl border border-[var(--pq-border)] bg-[var(--pq-surface-1)] px-6 text-center shadow-[var(--pq-shadow-soft)]">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--pq-accent-soft)] text-[var(--pq-accent)] ring-1 ring-[var(--pq-accent-border)]">
+          <FileText className="h-5 w-5" strokeWidth={1.8} />
+        </div>
+        <div className="mt-4 text-base font-semibold text-[var(--pq-text)]">
+          尚未选择笔记
+        </div>
+        <p className="mt-1.5 max-w-xs text-xs leading-5 text-[var(--pq-text-muted)]">
+          从左侧目录选择一篇笔记，或点击左上角 + 按钮开始记录你的阅读灵感与论文摘录。
+        </p>
       </div>
     );
   }
@@ -1711,27 +1719,16 @@ export function NoteEditor({
       ) : null}
 
       <div className="flex items-center justify-between gap-3 border-t border-[var(--pq-border)] px-3 py-2 text-xs text-[var(--pq-text-faint)]">
-        <span>{snapshotRef.current.wordCount || 0} words</span>
+        <span className="tabular-nums">{snapshotRef.current.wordCount || 0} words</span>
         <div className="flex items-center gap-2">
-          {externalUpdateAvailable ? (
-            <button
-              type="button"
-              onClick={refreshFromExternalUpdate}
-              className="pq-button h-8 px-3 text-sm"
-              title={TEXT.refresh}
-            >
-              <RefreshCw className="h-4 w-4" strokeWidth={1.8} />
-              {TEXT.refresh}
-            </button>
-          ) : null}
           <button
             type="button"
             onClick={() => void save()}
             disabled={!dirty || saving}
-            className="pq-button-primary h-8 px-3 text-sm disabled:opacity-50"
+            className="pq-button-primary h-8 px-3 text-xs disabled:opacity-50"
             title="Ctrl / Cmd + S"
           >
-            <Save className="h-4 w-4" strokeWidth={1.8} />
+            <Save className="h-3.5 w-3.5" strokeWidth={1.8} />
             {saving ? TEXT.saving : TEXT.save}
           </button>
         </div>

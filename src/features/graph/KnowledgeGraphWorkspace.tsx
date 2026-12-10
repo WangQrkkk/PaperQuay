@@ -15,13 +15,17 @@ import {
   Loader2,
   Maximize2,
   Network,
+  PanelLeftClose,
+  PanelLeftOpen,
   RefreshCw,
   Search,
   Trash2,
   StickyNote,
+  X,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { emitOpenLibraryPaper } from '../../app/appEvents';
+import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { useAppLocale, useLocaleText } from '../../i18n/uiLanguage';
 import {
   createKnowledgeGraphRelation,
@@ -182,7 +186,7 @@ const graphStyles = [
       'font-family': 'Inter, ui-sans-serif, system-ui, sans-serif',
       'font-size': 9,
       'font-weight': 600,
-      color: 'var(--pq-text)',
+      color: '#475569',
       'text-valign': 'bottom',
       'text-halign': 'center',
       'text-margin-y': 6,
@@ -573,6 +577,10 @@ export default function KnowledgeGraphWorkspace() {
   const [refreshToken, setRefreshToken] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const workspaceRootRef = useRef<HTMLDivElement | null>(null);
+  const containerWidth = useContainerWidth(workspaceRootRef, 1280);
+  const isCompactGraph = containerWidth < 860;
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [collapsedPanels, setCollapsedPanels] = useState<Record<string, boolean>>({
     localDepth: false,
     nodeTypes: false,
@@ -582,6 +590,13 @@ export default function KnowledgeGraphWorkspace() {
     graphStats: true,
     aiRelations: true,
   });
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      cyRef.current?.resize();
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [containerWidth, isCompactGraph, sidebarOpen]);
 
   const openGraphNode = useCallback(async (node: KnowledgeGraphNode) => {
     if (node.type === 'paper' && node.paperId) {
@@ -1147,24 +1162,44 @@ export default function KnowledgeGraphWorkspace() {
     .slice(0, 50);
 
   return (
-    <div className="flex h-full min-h-0 overflow-hidden rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface)]">
-      <aside className="flex w-[292px] shrink-0 flex-col border-r border-[var(--pq-border)] bg-[var(--pq-surface-1)]">
-        <div className="border-b border-[var(--pq-border)] p-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--pq-accent-bg)] text-[var(--pq-accent)]">
-              <Network className="h-4 w-4" strokeWidth={2} />
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-[var(--pq-text)]">
-                {l('知识图谱', 'Knowledge Graph')}
+    <div
+      ref={workspaceRootRef}
+      className="relative flex h-full min-h-0 overflow-hidden rounded-[var(--pq-radius-lg)] border border-[var(--pq-border)] bg-[var(--pq-surface)] shadow-[var(--pq-shadow-md)]"
+    >
+      {sidebarOpen ? (
+        <aside
+          className={cn(
+            'absolute bottom-3 left-3 top-3 z-30 flex flex-col overflow-hidden rounded-2xl border border-[var(--pq-border)] bg-[var(--pq-bg-elevated)] shadow-[var(--pq-shadow-float)] backdrop-blur-xl transition-all duration-200',
+            isCompactGraph ? 'w-[min(284px,calc(100%-24px))]' : 'w-[276px]',
+          )}
+        >
+          <div className="border-b border-[var(--pq-border)] p-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--pq-accent-bg)] text-[var(--pq-accent)]">
+                  <Network className="h-4 w-4" strokeWidth={2} />
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold text-[var(--pq-text)]">
+                    {l('知识图谱', 'Knowledge Graph')}
+                  </div>
+                  <div className="text-[11px] text-[var(--pq-text-muted)]">
+                    {compactNumber(nodeCount)} {l('节点', 'nodes')} · {compactNumber(edgeCount)} {l('关系', 'edges')}
+                  </div>
+                </div>
               </div>
-              <div className="text-[11px] text-[var(--pq-text-muted)]">
-                {compactNumber(nodeCount)} {l('节点', 'nodes')} · {compactNumber(edgeCount)} {l('关系', 'edges')}
-              </div>
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                className="pq-icon-button h-8 w-8 shrink-0"
+                title={l('收起控制面板', 'Collapse sidebar')}
+                aria-label={l('收起控制面板', 'Collapse sidebar')}
+              >
+                <PanelLeftClose className="h-4 w-4" strokeWidth={1.8} />
+              </button>
             </div>
-          </div>
 
-          <label className="mt-3 flex h-9 items-center gap-2 rounded-[var(--pq-radius-sm)] border border-[var(--pq-border)] bg-[var(--pq-surface)] px-2">
+          <label className="pq-input mt-3 flex h-9 items-center gap-2 px-2.5">
             <Search className="h-4 w-4 shrink-0 text-[var(--pq-text-muted)]" strokeWidth={1.8} />
             <input
               value={search}
@@ -1181,7 +1216,7 @@ export default function KnowledgeGraphWorkspace() {
             <select
               value={perspective}
               onChange={(event) => applyPerspective(event.target.value as GraphPerspective)}
-              className="h-8 w-full rounded-[var(--pq-radius-sm)] border border-[var(--pq-border)] bg-[var(--pq-surface)] px-2 text-xs text-[var(--pq-text)] outline-none"
+              className="pq-input h-8 w-full px-2 text-xs"
             >
               {graphPerspectives.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -1221,10 +1256,6 @@ export default function KnowledgeGraphWorkspace() {
               collapsed={collapsedPanels.localDepth}
               onToggle={() => togglePanel('localDepth')}
             >
-              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[var(--pq-text)]">
-                <span>{l('局部深度', 'Local Depth')}</span>
-                <span className="text-[var(--pq-text-muted)]">{localDepth}</span>
-              </div>
               <input
                 type="range"
                 min={1}
@@ -1248,10 +1279,7 @@ export default function KnowledgeGraphWorkspace() {
             collapsed={collapsedPanels.nodeTypes}
             onToggle={() => togglePanel('nodeTypes')}
           >
-            <div className="mb-2 text-xs font-semibold text-[var(--pq-text)]">
-              {l('节点类型', 'Node Types')}
-            </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               {visibleNodeTypes.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -1279,10 +1307,7 @@ export default function KnowledgeGraphWorkspace() {
             collapsed={collapsedPanels.edgeTypes}
             onToggle={() => togglePanel('edgeTypes')}
           >
-            <div className="mb-2 text-xs font-semibold text-[var(--pq-text)]">
-              {l('关系类型', 'Edge Types')}
-            </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               {visibleEdgeTypes.map((item) => (
                 <label
                   key={item.type}
@@ -1310,10 +1335,6 @@ export default function KnowledgeGraphWorkspace() {
             collapsed={collapsedPanels.embedding}
             onToggle={() => togglePanel('embedding')}
           >
-            <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[var(--pq-text)]">
-              <span>{l('语义相似阈值', 'Embedding Similarity')}</span>
-              <span className="text-[var(--pq-text-muted)]">{embeddingMinSimilarity.toFixed(2)}</span>
-            </div>
             <input
               type="range"
               min={0.6}
@@ -1332,10 +1353,6 @@ export default function KnowledgeGraphWorkspace() {
             collapsed={collapsedPanels.customRelations}
             onToggle={() => togglePanel('customRelations')}
           >
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[var(--pq-text)]">
-              <Link2 className="h-3.5 w-3.5" strokeWidth={1.8} />
-              {l('自定义关系', 'Custom Relations')}
-            </div>
             <div className="space-y-2">
               <button
                 type="button"
@@ -1352,7 +1369,7 @@ export default function KnowledgeGraphWorkspace() {
                   value={relationTargetSearch}
                   onChange={(event) => setRelationTargetSearch(event.target.value)}
                   placeholder={l('搜索终点节点', 'Search target node')}
-                  className="h-8 w-full rounded-[var(--pq-radius-sm)] border border-[var(--pq-border)] bg-[var(--pq-surface)] px-2 text-xs text-[var(--pq-text)] outline-none"
+                  className="pq-input h-8 w-full px-2 text-xs"
                 />
                 <div className="max-h-36 overflow-auto rounded-[var(--pq-radius-sm)] border border-[var(--pq-border)] bg-[var(--pq-surface)]">
                   {relationTargetOptions.length > 0 ? relationTargetOptions.map((node) => (
@@ -1384,13 +1401,13 @@ export default function KnowledgeGraphWorkspace() {
                 value={relationLabel}
                 onChange={(event) => setRelationLabel(event.target.value)}
                 placeholder={l('关系名，例如：方法相似', 'Relation label, e.g. similar method')}
-                className="h-8 w-full rounded-[var(--pq-radius-sm)] border border-[var(--pq-border)] bg-[var(--pq-surface)] px-2 text-xs text-[var(--pq-text)] outline-none"
+                className="pq-input h-8 w-full px-2 text-xs"
               />
               <textarea
                 value={relationDescription}
                 onChange={(event) => setRelationDescription(event.target.value)}
                 placeholder={l('可选说明', 'Optional description')}
-                className="min-h-16 w-full resize-none rounded-[var(--pq-radius-sm)] border border-[var(--pq-border)] bg-[var(--pq-surface)] px-2 py-2 text-xs leading-5 text-[var(--pq-text)] outline-none"
+                className="pq-input min-h-16 w-full resize-none px-2 py-2 text-xs leading-5"
               />
               <button
                 type="button"
@@ -1409,10 +1426,6 @@ export default function KnowledgeGraphWorkspace() {
             collapsed={collapsedPanels.graphStats}
             onToggle={() => togglePanel('graphStats')}
           >
-            <div className="mb-2 flex items-center justify-between text-xs font-semibold text-[var(--pq-text)]">
-              <span>{l('图谱统计', 'Graph Stats')}</span>
-              <span className="text-[var(--pq-text-muted)]">{nodeCount}/{edgeCount}</span>
-            </div>
             <div className="space-y-1">
               {graphStats.topNodes.length > 0 ? graphStats.topNodes.map((item, index) => (
                 <button
@@ -1442,10 +1455,6 @@ export default function KnowledgeGraphWorkspace() {
             collapsed={collapsedPanels.aiRelations}
             onToggle={() => togglePanel('aiRelations')}
           >
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[var(--pq-text)]">
-              <Brain className="h-3.5 w-3.5" strokeWidth={1.8} />
-              {l('AI 关系候选', 'AI Relation Candidates')}
-            </div>
             <button
               type="button"
               disabled={aiWorking}
@@ -1488,9 +1497,10 @@ export default function KnowledgeGraphWorkspace() {
                         <button
                           type="button"
                           onClick={() => setAiSuggestions((current) => current.filter((item) => item !== suggestion))}
-                          className="pq-button h-7 w-9 justify-center px-2 text-[11px]"
+                          className="pq-button h-7 w-8 justify-center px-0 text-[11px]"
+                          aria-label={l('忽略', 'Dismiss')}
                         >
-                          X
+                          <X className="h-3.5 w-3.5" strokeWidth={1.8} />
                         </button>
                       </div>
                     </div>
@@ -1502,7 +1512,7 @@ export default function KnowledgeGraphWorkspace() {
         </div>
 
         <div className="border-t border-[var(--pq-border)] p-3">
-          <div className="grid grid-cols-6 gap-2">
+          <div className="grid grid-cols-6 gap-1.5">
             <button type="button" onClick={rerunLayout} className="pq-button h-8 px-2 text-xs" title={l('重新布局', 'Re-layout')}>
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
@@ -1544,25 +1554,54 @@ export default function KnowledgeGraphWorkspace() {
           ) : null}
         </div>
       </aside>
+      ) : null}
+
+      {isCompactGraph && sidebarOpen ? (
+        <div
+          className="absolute inset-0 z-20 bg-black/25 backdrop-blur-[1px]"
+          onClick={() => setSidebarOpen(false)}
+        />
+      ) : null}
 
       <section className="relative min-w-0 flex-1 bg-[radial-gradient(circle_at_1px_1px,var(--pq-border)_1px,transparent_0)] [background-size:22px_22px]">
         <div ref={containerRef} className="h-full w-full" />
 
-        {quickRelationSourceNode ? (
-          <div className="absolute left-4 top-4 flex items-center gap-2 rounded-[var(--pq-radius-sm)] border border-[var(--pq-accent-border)] bg-[var(--pq-surface)] px-3 py-2 text-xs text-[var(--pq-text)] shadow-[var(--pq-shadow-md)]">
-            <Link2 className="h-4 w-4 text-[var(--pq-accent)]" strokeWidth={1.8} />
-            <span className="max-w-[360px] truncate">
-              {l(`已选择起点：${quickRelationSourceNode.label}。点击另一个节点添加连接。`, `Source: ${quickRelationSourceNode.label}. Click another node to add a relation.`)}
-            </span>
+        <div className="pointer-events-none absolute left-3 top-3 right-3 z-10 flex flex-col items-start gap-2 sm:left-4 sm:top-4" style={{ left: !isCompactGraph && sidebarOpen ? 304 : undefined }}>
+          {!sidebarOpen ? (
             <button
               type="button"
-              onClick={cancelQuickRelation}
-              className="ml-1 rounded px-1.5 py-0.5 text-[11px] text-[var(--pq-text-muted)] hover:bg-[var(--pq-bg-secondary)] hover:text-[var(--pq-text)]"
+              onClick={() => setSidebarOpen(true)}
+              className="pq-button pointer-events-auto h-8 px-2.5 text-xs shadow-[var(--pq-shadow-md)]"
+              title={l('展开图谱控制面板', 'Expand graph controls')}
             >
-              {l('取消', 'Cancel')}
+              <PanelLeftOpen className="h-3.5 w-3.5" strokeWidth={1.8} />
+              <span>{l('控制面板', 'Controls')}</span>
             </button>
-          </div>
-        ) : null}
+          ) : null}
+
+          {quickRelationSourceNode ? (
+            <div className="pointer-events-auto flex max-w-full items-center gap-2 rounded-[var(--pq-radius-sm)] border border-[var(--pq-accent-border)] bg-[var(--pq-surface)] px-3 py-2 text-xs text-[var(--pq-text)] shadow-[var(--pq-shadow-md)]">
+              <Link2 className="h-4 w-4 shrink-0 text-[var(--pq-accent)]" strokeWidth={1.8} />
+              <span className="min-w-0 truncate">
+                {l(`已选择起点：${quickRelationSourceNode.label}。点击另一个节点添加连接。`, `Source: ${quickRelationSourceNode.label}. Click another node to add a relation.`)}
+              </span>
+              <button
+                type="button"
+                onClick={cancelQuickRelation}
+                className="ml-1 shrink-0 rounded px-1.5 py-0.5 text-[11px] text-[var(--pq-text-muted)] hover:bg-[var(--pq-bg-secondary)] hover:text-[var(--pq-text)]"
+              >
+                {l('取消', 'Cancel')}
+              </button>
+            </div>
+          ) : null}
+
+          {error ? (
+            <div className="pointer-events-auto flex max-w-md items-start gap-2 rounded-[var(--pq-radius-sm)] border border-rose-500/30 bg-[var(--pq-error-bg)] px-3 py-2 text-xs leading-5 text-[var(--pq-error)] shadow-[var(--pq-shadow-md)] backdrop-blur-md">
+              <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          ) : null}
+        </div>
 
         {contextMenu ? (
           <div
@@ -1629,23 +1668,16 @@ export default function KnowledgeGraphWorkspace() {
           </div>
         ) : null}
 
-        {error ? (
-          <div className="absolute left-4 top-4 flex max-w-md items-start gap-2 rounded-[var(--pq-radius-sm)] border border-red-200 bg-red-50 px-3 py-2 text-xs leading-5 text-red-700 shadow-[var(--pq-shadow-md)]">
-            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        ) : null}
-
         {!loading && !error && nodeCount === 0 ? (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="rounded-[var(--pq-radius-sm)] border border-dashed border-[var(--pq-border)] bg-[var(--pq-surface)] px-4 py-8 text-center text-xs leading-5 text-[var(--pq-text-muted)]">
+          <div className="absolute inset-0 flex items-center justify-center p-4">
+            <div className="rounded-[var(--pq-radius-md)] border border-dashed border-[var(--pq-border)] bg-[var(--pq-surface)] px-5 py-8 text-center text-xs leading-5 text-[var(--pq-text-muted)]">
               {l('暂无可显示的图谱节点。导入文献、创建笔记或完成 RAG 索引后再试。', 'No graph nodes yet. Import papers, create notes, or build RAG indexes first.')}
             </div>
           </div>
         ) : null}
 
         {selectedNode ? (
-          <div className="absolute bottom-4 right-4 w-[320px] rounded-[var(--pq-radius-sm)] border border-[var(--pq-border)] bg-[var(--pq-surface)] p-3 shadow-[var(--pq-shadow-md)]">
+          <div className="absolute bottom-3 right-3 max-h-[min(420px,calc(100%-24px))] w-[min(320px,calc(100%-24px))] overflow-y-auto rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface)] p-3.5 shadow-[var(--pq-shadow-md)] sm:bottom-4 sm:right-4">
             <div className="flex items-center gap-2">
               <span className="rounded-md bg-[var(--pq-accent-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--pq-accent)]">
                 {selectedNode.type}
@@ -1653,6 +1685,14 @@ export default function KnowledgeGraphWorkspace() {
               <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--pq-text)]">
                 {selectedNode.label}
               </span>
+              <button
+                type="button"
+                onClick={() => setSelectedNode(null)}
+                className="pq-icon-button h-6 w-6 shrink-0"
+                aria-label={l('关闭详情', 'Close details')}
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.8} />
+              </button>
             </div>
             {selectedNode.subtitle ? (
               <p className="mt-2 line-clamp-3 text-xs leading-5 text-[var(--pq-text-muted)]">
@@ -1673,7 +1713,7 @@ export default function KnowledgeGraphWorkspace() {
                 DOI: {selectedNode.doi}
               </div>
             ) : null}
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={!canOpenSelectedNode}
@@ -1736,7 +1776,7 @@ export default function KnowledgeGraphWorkspace() {
         ) : null}
 
         {selectedEdge ? (
-          <div className="absolute bottom-4 right-4 w-[320px] rounded-[var(--pq-radius-sm)] border border-[var(--pq-border)] bg-[var(--pq-surface)] p-3 shadow-[var(--pq-shadow-md)]">
+          <div className="absolute bottom-3 right-3 max-h-[min(420px,calc(100%-24px))] w-[min(320px,calc(100%-24px))] overflow-y-auto rounded-[var(--pq-radius-md)] border border-[var(--pq-border)] bg-[var(--pq-surface)] p-3.5 shadow-[var(--pq-shadow-md)] sm:bottom-4 sm:right-4">
             <div className="flex items-center gap-2">
               <span
                 className="h-2 w-7 shrink-0 rounded-full"
@@ -1748,6 +1788,14 @@ export default function KnowledgeGraphWorkspace() {
               <span className="shrink-0 rounded-md bg-[var(--pq-bg-secondary)] px-1.5 py-0.5 text-[10px] uppercase text-[var(--pq-text-faint)]">
                 {selectedEdge.type}
               </span>
+              <button
+                type="button"
+                onClick={() => setSelectedEdge(null)}
+                className="pq-icon-button h-6 w-6 shrink-0"
+                aria-label={l('关闭详情', 'Close details')}
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.8} />
+              </button>
             </div>
             <div className="mt-3 space-y-1.5 text-xs text-[var(--pq-text-muted)]">
               <div className="flex items-center gap-2">
@@ -1764,7 +1812,7 @@ export default function KnowledgeGraphWorkspace() {
                 {selectedEdge.description}
               </p>
             ) : null}
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               {selectedEdgeSource ? (
                 <button
                   type="button"
@@ -1791,7 +1839,7 @@ export default function KnowledgeGraphWorkspace() {
                     setSelectedEdge(null);
                     void deleteRelation(edgeId);
                   }}
-                  className="pq-button h-8 px-3 text-xs text-red-600"
+                  className="pq-button h-8 px-3 text-xs text-[var(--pq-error)]"
                 >
                   {l('删除', 'Delete')}
                 </button>

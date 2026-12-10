@@ -10,6 +10,13 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Sparkles, Star, Tag, Trash2 } from 'lucide-react';
+import {
+  emitLibraryLayoutState,
+  FOCUS_LIBRARY_SEARCH_EVENT,
+  TOGGLE_LIBRARY_INSPECTOR_EVENT,
+  TOGGLE_LIBRARY_SIDEBAR_EVENT,
+} from '../../app/appEvents';
+import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { useLocaleText } from '../../i18n/uiLanguage';
 import { localPathExists } from '../../services/desktop';
 import { lookupLiteratureMetadata } from '../../services/metadata';
@@ -65,6 +72,7 @@ import LiteratureCategorySidebar from './components/LiteratureCategorySidebar';
 import LiteraturePaperDetails from './components/LiteraturePaperDetails';
 import LiteraturePaperList, {
   type LiteraturePaperListStatus,
+  type TitleDisplayMode,
 } from './components/LiteraturePaperList';
 import { flattenCategories, paperPdfPath } from './literatureUi';
 import {
@@ -95,8 +103,6 @@ import {
   clampCategorySidebarWidth,
   filterDemoPapers,
   hasMineruOutputForPaper,
-  loadCategorySidebarWidth,
-  loadDetailsPanelWidth,
   markPaperStatusesCheckingMineru,
   metadataFromDraft,
   metadataFromZoteroItem,
@@ -114,9 +120,11 @@ interface LiteratureLibraryViewProps {
   showReadingHeatmap?: boolean;
   demoLibrary?: LiteratureLibraryDemoState | null;
   paperActionStates?: Record<string, LiteraturePaperTaskState | null | undefined>;
+  autoTranslateImportedTitles?: boolean;
   onRunMineruParse?: (paper: LiteraturePaper) => void;
   onTranslatePaper?: (paper: LiteraturePaper) => void;
   onTranslateTitle?: (title: string) => Promise<string>;
+  onTranslateTitlesBatch?: (items: Array<{ paperId: string; title: string }>) => Promise<Record<string, string>>;
   onGenerateSummary?: (paper: LiteraturePaper) => void;
 }
 
@@ -251,9 +259,11 @@ export default function LiteratureLibraryView({
   showReadingHeatmap = true,
   demoLibrary = null,
   paperActionStates = {},
+  autoTranslateImportedTitles = true,
   onRunMineruParse,
   onTranslatePaper,
   onTranslateTitle,
+  onTranslateTitlesBatch,
   onGenerateSummary,
 }: LiteratureLibraryViewProps) {
   const l = useLocaleText();
@@ -267,13 +277,20 @@ export default function LiteratureLibraryView({
   const [selectedPaperId, setSelectedPaperId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
-  const [showTranslatedTitles, setShowTranslatedTitles] = useState(() => {
+  const [titleDisplayMode, setTitleDisplayMode] = useState<TitleDisplayMode>(() => {
     try {
-      return localStorage.getItem(TITLE_DISPLAY_STORAGE_KEY) === 'translated';
+      const stored = localStorage.getItem(TITLE_DISPLAY_STORAGE_KEY);
+      if (stored === 'translated' || stored === 'bilingual' || stored === 'original') {
+        return stored;
+      }
+      return 'original';
     } catch {
-      return false;
+      return 'original';
     }
   });
+  const [selectedPaperIds, setSelectedPaperIds] = useState<string[]>([]);
+  const [copiedPath, setCopiedPath] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [metadataWorking, setMetadataWorking] = useState(false);
@@ -300,10 +317,34 @@ export default function LiteratureLibraryView({
   const [paperDragOverCategoryId, setPaperDragOverCategoryId] = useState<string | null>(null);
   const [tagDialogPaper, setTagDialogPaper] = useState<LiteraturePaper | null>(null);
   const [paperSort, setPaperSort] = useState(loadPaperSortState);
-  const [categorySidebarWidth, setCategorySidebarWidth] = useState(loadCategorySidebarWidth);
+  const [categorySidebarWidth, setCategorySidebarWidth] = useState(() => {
+    try {
+      const raw = Number(localStorage.getItem(CATEGORY_SIDEBAR_WIDTH_STORAGE_KEY));
+      return Number.isFinite(raw) && raw > 0 ? clampCategorySidebarWidth(raw) : 220;
+    } catch {
+      return 220;
+    }
+  });
   const [categorySidebarResizing, setCategorySidebarResizing] = useState(false);
-  const [detailsPanelWidth, setDetailsPanelWidth] = useState(loadDetailsPanelWidth);
+  const [detailsPanelWidth, setDetailsPanelWidth] = useState(() => {
+    try {
+      const raw = Number(localStorage.getItem(DETAILS_PANEL_WIDTH_STORAGE_KEY));
+      return Number.isFinite(raw) && raw > 0 ? clampDetailsPanelWidth(raw) : 336;
+    } catch {
+      return 336;
+    }
+  });
   const [detailsPanelResizing, setDetailsPanelResizing] = useState(false);
+  const libraryRootRef = useRef<HTMLDivElement | null>(null);
+  const containerWidth = useContainerWidth(libraryRootRef, 1280);
+  const isCompactLayout = containerWidth < 760;
+  const isWideLayout = containerWidth >= 1080;
+  const canShowInlineSidebar = containerWidth >= 860;
+  const [sidebarPanelOpen, setSidebarPanelOpen] = useState(true);
+  const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false);
+  const [detailsDrawerOpen, setDetailsDrawerOpen] = useState(false);
+  const [detailsPanelOpen, setDetailsPanelOpen] = useState(true);
+  const showInlineCategorySidebar = canShowInlineSidebar && sidebarPanelOpen;
   const categorySidebarResizeStartRef = useRef({
     clientX: 0,
     width: CATEGORY_SIDEBAR_DEFAULT_WIDTH,
@@ -312,6 +353,19 @@ export default function LiteratureLibraryView({
     clientX: 0,
     width: DETAILS_PANEL_DEFAULT_WIDTH,
   });
+  const effectiveCategoryWidth = useMemo(() => {
+    if (!showInlineCategorySidebar) return categorySidebarWidth;
+    const cap = containerWidth < 1200 ? 220 : Math.round(containerWidth * 0.22);
+    return Math.max(200, Math.min(categorySidebarWidth, Math.max(200, cap)));
+  }, [categorySidebarWidth, containerWidth, showInlineCategorySidebar]);
+  const showInlineDetailsPanel = isWideLayout && detailsPanelOpen;
+  const effectiveDetailsWidth = useMemo(() => {
+    if (isWideLayout) {
+      const remaining = containerWidth - (showInlineCategorySidebar ? effectiveCategoryWidth : 0) - 380;
+      return Math.max(320, Math.min(detailsPanelWidth, Math.max(320, remaining)));
+    }
+    return Math.min(detailsPanelWidth, 360);
+  }, [containerWidth, detailsPanelWidth, effectiveCategoryWidth, isWideLayout, showInlineCategorySidebar]);
   const selectedCategoryIdRef = useRef<string | null>(null);
   const checkedMineruPaperIdsRef = useRef<Set<string>>(new Set());
   const mineruStatusConfigKey = useMemo(
@@ -554,10 +608,129 @@ export default function LiteratureLibraryView({
 
   useEffect(() => {
     try {
-      localStorage.setItem(TITLE_DISPLAY_STORAGE_KEY, showTranslatedTitles ? 'translated' : 'original');
+      localStorage.setItem(TITLE_DISPLAY_STORAGE_KEY, titleDisplayMode);
     } catch {
     }
-  }, [showTranslatedTitles]);
+  }, [titleDisplayMode]);
+
+  useEffect(() => {
+    setSelectedPaperIds((current) => {
+      if (current.length === 0) return current;
+      const validIds = new Set(papers.map((paper) => paper.id));
+      const next = current.filter((id) => validIds.has(id));
+      return next.length === current.length ? current : next;
+    });
+  }, [papers]);
+
+  const toggleSidebarVisibility = useCallback(() => {
+    if (canShowInlineSidebar) {
+      setSidebarPanelOpen((current) => !current);
+    } else {
+      setCategoryDrawerOpen((current) => !current);
+      setDetailsDrawerOpen(false);
+    }
+  }, [canShowInlineSidebar]);
+
+  const toggleInspectorVisibility = useCallback(() => {
+    if (isWideLayout) {
+      setDetailsPanelOpen((current) => !current);
+    } else {
+      setDetailsDrawerOpen((current) => !current);
+      setCategoryDrawerOpen(false);
+    }
+  }, [isWideLayout]);
+
+  useEffect(() => {
+    emitLibraryLayoutState({
+      sidebarOpen: canShowInlineSidebar ? sidebarPanelOpen : categoryDrawerOpen,
+      inspectorOpen: isWideLayout ? detailsPanelOpen : detailsDrawerOpen,
+    });
+  }, [canShowInlineSidebar, categoryDrawerOpen, detailsDrawerOpen, detailsPanelOpen, isWideLayout, sidebarPanelOpen]);
+
+  useEffect(() => {
+    const onToggleSidebar = () => toggleSidebarVisibility();
+    const onToggleInspector = () => toggleInspectorVisibility();
+    const onFocusSearch = () => {
+      searchInputRef.current?.focus();
+      searchInputRef.current?.select();
+    };
+
+    window.addEventListener(TOGGLE_LIBRARY_SIDEBAR_EVENT, onToggleSidebar);
+    window.addEventListener(TOGGLE_LIBRARY_INSPECTOR_EVENT, onToggleInspector);
+    window.addEventListener(FOCUS_LIBRARY_SEARCH_EVENT, onFocusSearch);
+    return () => {
+      window.removeEventListener(TOGGLE_LIBRARY_SIDEBAR_EVENT, onToggleSidebar);
+      window.removeEventListener(TOGGLE_LIBRARY_INSPECTOR_EVENT, onToggleInspector);
+      window.removeEventListener(FOCUS_LIBRARY_SEARCH_EVENT, onFocusSearch);
+    };
+  }, [toggleInspectorVisibility, toggleSidebarVisibility]);
+
+  useEffect(() => {
+    if (!active) {
+      return undefined;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      const isEditingText = Boolean(
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable),
+      );
+      if (isEditingText || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+
+      if (event.key === '/') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+
+      if (event.key === '[') {
+        event.preventDefault();
+        toggleSidebarVisibility();
+        return;
+      }
+
+      if (event.key === ']') {
+        event.preventDefault();
+        toggleInspectorVisibility();
+        return;
+      }
+
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (papers.length === 0) return;
+        event.preventDefault();
+        const currentIndex = papers.findIndex((p) => p.id === selectedPaper?.id);
+        const delta = event.key === 'ArrowDown' ? 1 : -1;
+        const nextIndex = currentIndex < 0
+          ? 0
+          : Math.max(0, Math.min(papers.length - 1, currentIndex + delta));
+        setSelectedPaperId(papers[nextIndex].id);
+        return;
+      }
+
+      if (event.key === 'Enter' && selectedPaper) {
+        if (paperPdfPath(selectedPaper, libraryStorageDir)) {
+          event.preventDefault();
+          onOpenPaper(selectedPaper);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [active, libraryStorageDir, onOpenPaper, papers, selectedPaper, toggleInspectorVisibility, toggleSidebarVisibility]);
 
   useEffect(() => {
     try {
@@ -841,11 +1014,96 @@ export default function LiteratureLibraryView({
     });
   };
 
+  const autoTranslateImportedPaperTitles = useCallback(
+    async (importedPapers: LiteraturePaper[]) => {
+      if (!autoTranslateImportedTitles || demoMode || importedPapers.length === 0) {
+        return;
+      }
+
+      const candidates = importedPapers.filter(
+        (paper) => paper.title.trim().length > 0 && !paper.translatedTitle?.trim(),
+      );
+      if (candidates.length === 0) {
+        return;
+      }
+
+      setStatusMessage(
+        l(
+          `正在自动翻译 ${candidates.length} 篇新文献标题…`,
+          `Auto-translating ${candidates.length} imported paper title(s)…`,
+        ),
+      );
+
+      try {
+        let translatedMap: Record<string, string> = {};
+
+        if (onTranslateTitlesBatch) {
+          translatedMap = await onTranslateTitlesBatch(
+            candidates.map((paper) => ({ paperId: paper.id, title: paper.title })),
+          );
+        } else if (onTranslateTitle) {
+          for (const paper of candidates) {
+            try {
+              const translated = (await onTranslateTitle(paper.title)).trim();
+              if (translated) {
+                translatedMap[paper.id] = translated;
+              }
+            } catch {
+            }
+          }
+        }
+
+        const entries = Object.entries(translatedMap).filter(([, value]) => value.trim().length > 0);
+        if (entries.length === 0) {
+          return;
+        }
+
+        const updatedPairs = await Promise.all(
+          entries.map(async ([paperId, translatedTitle]) => {
+            try {
+              const updated = await updateLibraryPaper({
+                paperId,
+                translatedTitle: translatedTitle.trim(),
+              });
+              return [paperId, updated] as const;
+            } catch {
+              return null;
+            }
+          }),
+        );
+
+        const updatedById = new Map<string, LiteraturePaper>();
+        for (const pair of updatedPairs) {
+          if (pair) {
+            updatedById.set(pair[0], pair[1]);
+          }
+        }
+
+        if (updatedById.size > 0) {
+          setPapers((current) =>
+            current.map((paper) => updatedById.get(paper.id) ?? paper),
+          );
+          setStatusMessage(
+            l(
+              `已自动翻译 ${updatedById.size} 篇文献标题`,
+              `Auto-translated ${updatedById.size} paper title(s)`,
+            ),
+          );
+        }
+      } catch (nextError) {
+        console.warn('Auto-translate imported titles failed', nextError);
+      }
+    },
+    [autoTranslateImportedTitles, demoMode, l, onTranslateTitle, onTranslateTitlesBatch],
+  );
+
   const handleImportZoteroLibrary = async (preferredDataDir?: string) => {
     if (demoMode) {
       showDemoLockedMessage();
       return;
     }
+
+    const newlyImportedPapers: LiteraturePaper[] = [];
 
     setWorking(true);
     setError('');
@@ -1002,6 +1260,9 @@ export default function LiteratureLibraryView({
         for (const result of results) {
           if (result.status === 'imported') {
             importedCount += 1;
+            if (result.paper) {
+              newlyImportedPapers.push(result.paper);
+            }
           } else if (result.status === 'duplicate') {
             duplicateCount += 1;
 
@@ -1039,6 +1300,9 @@ export default function LiteratureLibraryView({
           for (const result of results) {
             if (result.status === 'imported') {
               importedCount += 1;
+              if (result.paper) {
+                newlyImportedPapers.push(result.paper);
+              }
             } else if (result.status === 'duplicate') {
               duplicateCount += 1;
 
@@ -1062,6 +1326,9 @@ export default function LiteratureLibraryView({
           `Zotero import finished: ${zoteroCollections.length} collections, ${unfiledCount} unfiled items, ${importedCount} imported, ${duplicateCount} duplicated, ${failedCount} failed, ${missingPdfCount} missing local PDFs.`,
         ),
       );
+      if (newlyImportedPapers.length > 0) {
+        void autoTranslateImportedPaperTitles(newlyImportedPapers);
+      }
     } catch (nextError) {
       const message =
         nextError instanceof Error ? nextError.message : l('导入 Zotero 文库失败', 'Failed to import the Zotero library');
@@ -1320,6 +1587,13 @@ export default function LiteratureLibraryView({
           `Import finished: ${importedCount} imported, ${duplicateCount} duplicated, ${failedCount} failed.${duplicateSummary}${failedSummary}`,
         ),
       );
+
+      const newlyImportedPapers = results
+        .filter((result) => result.status === 'imported' && result.paper)
+        .map((result) => result.paper as LiteraturePaper);
+      if (newlyImportedPapers.length > 0) {
+        void autoTranslateImportedPaperTitles(newlyImportedPapers);
+      }
     } catch (nextError) {
       const message =
         nextError instanceof Error ? nextError.message : l('导入 PDF 失败', 'Failed to import PDFs');
@@ -1458,6 +1732,38 @@ export default function LiteratureLibraryView({
     });
   };
 
+  const validateCategoryName = useCallback(
+    (rawName: string): string | null => {
+      if (!categoryNameDialog) return null;
+      const trimmed = rawName.trim();
+      if (!trimmed) {
+        return l('分类名称不能为空', 'Category name cannot be empty');
+      }
+      const normalized = trimmed.toLocaleLowerCase();
+      const targetParentId =
+        categoryNameDialog.mode === 'create'
+          ? (categoryNameDialog.parentCategory?.id ?? null)
+          : (categoryNameDialog.category.parentId ?? null);
+      const excludeId =
+        categoryNameDialog.mode === 'rename' ? categoryNameDialog.category.id : null;
+      const duplicate = categories.find(
+        (item) =>
+          !item.isSystem &&
+          item.id !== excludeId &&
+          (item.parentId ?? null) === targetParentId &&
+          item.name.trim().toLocaleLowerCase() === normalized,
+      );
+      if (duplicate) {
+        return l(
+          `同级分类“${trimmed}”已存在，请使用其他名称`,
+          `A category named "${trimmed}" already exists at this level`,
+        );
+      }
+      return null;
+    },
+    [categories, categoryNameDialog, l],
+  );
+
   const handleSubmitCategoryName = async (name: string) => {
     if (demoMode) {
       showDemoLockedMessage();
@@ -1466,6 +1772,13 @@ export default function LiteratureLibraryView({
     }
 
     if (!categoryNameDialog) {
+      return;
+    }
+
+    const validationError = validateCategoryName(name);
+    if (validationError) {
+      setError(validationError);
+      setStatusMessage(validationError);
       return;
     }
 
@@ -2002,133 +2315,385 @@ export default function LiteratureLibraryView({
     await assignPaperToCategory(paperId, category);
   };
 
+  const handleToggleMultiSelectPaper = (paperId: string) => {
+    setSelectedPaperIds((current) =>
+      current.includes(paperId)
+        ? current.filter((id) => id !== paperId)
+        : [...current, paperId],
+    );
+  };
+
+  const handleBatchFavorite = async (paperIds: string[]) => {
+    if (demoMode) {
+      showDemoLockedMessage();
+      return;
+    }
+    const targets = papers.filter((paper) => paperIds.includes(paper.id));
+    if (targets.length === 0) return;
+    const allFavorited = targets.every((paper) => paper.isFavorite);
+    setPaperSaving(true);
+    try {
+      await Promise.all(
+        targets.map((paper) =>
+          updateLibraryPaper({ paperId: paper.id, isFavorite: !allFavorited }),
+        ),
+      );
+      await refreshAll();
+      setSelectedPaperIds([]);
+      setStatusMessage(
+        allFavorited
+          ? l(`已取消收藏 ${targets.length} 篇文献`, `Unfavorited ${targets.length} papers`)
+          : l(`已收藏 ${targets.length} 篇文献`, `Favorited ${targets.length} papers`),
+      );
+    } catch (nextError) {
+      setError(nextError instanceof Error ? nextError.message : l('批量操作失败', 'Batch action failed'));
+    } finally {
+      setPaperSaving(false);
+    }
+  };
+
+  const handleBatchAssignCategory = async (paperIds: string[], categoryId: string) => {
+    if (demoMode) {
+      showDemoLockedMessage();
+      return;
+    }
+    const category = categories.find((item) => item.id === categoryId);
+    if (!category || paperIds.length === 0) return;
+    setPaperSaving(true);
+    try {
+      await Promise.all(paperIds.map((paperId) => assignPaperToLibraryCategory({ paperId, categoryId })));
+      await refreshAll();
+      setSelectedPaperIds([]);
+      setStatusMessage(
+        l(`已将 ${paperIds.length} 篇文献归入“${category.name}”`, `Moved ${paperIds.length} papers to "${category.name}"`),
+      );
+    } catch (nextError) {
+      setError(nextError instanceof Error ? nextError.message : l('批量归类失败', 'Batch move failed'));
+    } finally {
+      setPaperSaving(false);
+    }
+  };
+
+  const handleBatchTranslate = (paperIds: string[]) => {
+    if (!onTranslatePaper) return;
+    const targets = papers.filter((paper) => paperIds.includes(paper.id));
+    if (targets.length === 0) return;
+    for (const target of targets) {
+      onTranslatePaper(target);
+    }
+    setSelectedPaperIds([]);
+  };
+
+  const handleBatchDelete = async (paperIds: string[]) => {
+    if (demoMode) {
+      showDemoLockedMessage();
+      return;
+    }
+    if (paperIds.length === 0) return;
+    setPaperSaving(true);
+    try {
+      await Promise.all(paperIds.map((paperId) => deleteLibraryPaper({ paperId, deleteFiles: false })));
+      await refreshAll();
+      setSelectedPaperIds([]);
+      setStatusMessage(l(`已移除 ${paperIds.length} 篇文献记录`, `Removed ${paperIds.length} paper records`));
+    } catch (nextError) {
+      setError(nextError instanceof Error ? nextError.message : l('批量删除失败', 'Batch delete failed'));
+    } finally {
+      setPaperSaving(false);
+    }
+  };
+
+  const handleCopySelectedPath = async (fullPath: string) => {
+    try {
+      await navigator.clipboard.writeText(fullPath);
+      setCopiedPath(true);
+      window.setTimeout(() => setCopiedPath(false), 1600);
+    } catch {
+    }
+  };
+
+  const userCategories = useMemo(
+    () => categories.filter((category) => !category.isSystem && !category.systemKey),
+    [categories],
+  );
+  const totalLibraryCount = useMemo(
+    () => categories.find((category) => category.systemKey === 'all')?.paperCount ?? papers.length,
+    [categories, papers.length],
+  );
+  const selectedPaperPath = selectedPaper ? paperPdfPath(selectedPaper, libraryStorageDir) : null;
+  const selectedPaperFileName = selectedPaperPath ? getFileNameFromPath(selectedPaperPath) : null;
+
+  const gridTemplateColumns =
+    showInlineCategorySidebar && showInlineDetailsPanel
+      ? `${effectiveCategoryWidth}px minmax(340px, 1fr) ${effectiveDetailsWidth}px`
+      : showInlineCategorySidebar
+        ? `${effectiveCategoryWidth}px minmax(0, 1fr)`
+        : showInlineDetailsPanel
+          ? `minmax(320px, 1fr) ${effectiveDetailsWidth}px`
+          : 'minmax(0, 1fr)';
+
   return (
     <div
-      className="pq-saas-scope pq-library-workspace pq-workspace-surface relative grid h-full min-h-0 overflow-hidden text-[var(--pq-text)]"
-      style={{
-        gridTemplateColumns: `${categorySidebarWidth}px minmax(360px,1fr) ${detailsPanelWidth}px`,
-        gridTemplateRows: 'minmax(0, 1fr)',
-      }}
+      ref={libraryRootRef}
+      className="pq-saas-scope pq-library-workspace relative flex h-full min-h-0 flex-col overflow-hidden bg-[var(--pq-bg-primary)] text-[var(--pq-text)]"
     >
-      <div data-tour="library-sidebar" className="h-full min-h-0 overflow-hidden">
-        <LiteratureCategorySidebar
-          categories={flatCategories}
-          selectedCategoryId={selectedCategoryId}
-          onCreateCategory={handleCreateCategory}
-          onSelectCategory={handleSelectCategory}
-          onRenameCategory={handleRenameCategory}
-          onDeleteCategory={handleDeleteCategory}
-          onCategoryMove={(categoryId, parentId) => void handleMoveCategory(categoryId, parentId)}
-          externalDragOverCategoryId={paperDragOverCategoryId}
-          onCategoryDrop={(event, category) => void handleCategoryDrop(event, category)}
-        />
-      </div>
-
-      <div data-tour="paper-list" className="h-full min-h-0 overflow-hidden">
-        <LiteraturePaperList
-          loading={loading}
-          working={working}
-          papers={papers}
-          tags={tags}
-          selectedTagId={selectedTagId}
-          paperStatuses={paperStatuses}
-          showReadingHeatmap={showReadingHeatmap}
-          storageDir={libraryStorageDir}
-          selectedPaper={selectedPaper}
-          searchQuery={searchQuery}
-          showTranslatedTitles={showTranslatedTitles}
-          sortBy={paperSort.sortBy}
-          sortDirection={paperSort.sortDirection}
-          statusMessage={statusMessage}
-          error={error}
-          onSearchQueryChange={setSearchQuery}
-          onToggleTranslatedTitles={() => setShowTranslatedTitles((current) => !current)}
-          onTagChange={(tagId) => {
-            setSelectedTagId(tagId);
-            setError('');
-            if (tagId) setSelectedCategoryId(categories.find((category) => category.systemKey === 'all')?.id ?? null);
-          }}
-          onSortChange={(sortBy, sortDirection) => setPaperSort({ sortBy, sortDirection })}
-          onImportPdfs={() => void handleImportPdfs()}
-          onRefresh={() => void refreshAll()}
-          onSelectPaper={setSelectedPaperId}
-          onOpenPaper={onOpenPaper}
-          onPaperDragStart={handlePaperDragStart}
-          onPaperReorder={(draggedPaperId, targetPaperId, placement) =>
-          void handlePaperReorder(draggedPaperId, targetPaperId, placement)
-        }
-        onPaperDropOnCategory={handlePaperDropOnCategory}
-        onPaperPointerDragOverCategory={setPaperDragOverCategoryId}
-        onPaperContextMenu={handlePaperContextMenu}
-      />
-      </div>
-
       <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={l('拖动调整本地文库导航宽度', 'Drag to resize the local library navigation')}
-        title={l('拖动调整本地文库导航宽度', 'Drag to resize the local library navigation')}
-        onPointerDown={handleStartCategorySidebarResize}
-        onDoubleClick={() => setCategorySidebarWidth(CATEGORY_SIDEBAR_DEFAULT_WIDTH)}
         className={[
-          'absolute bottom-0 top-0 z-40 w-4 -translate-x-1/2 cursor-col-resize touch-none',
-          categorySidebarResizing ? 'bg-teal-400/10' : 'bg-transparent hover:bg-teal-400/[0.04]',
+          'relative grid min-h-0 flex-1 gap-2.5 overflow-hidden pt-0.5 pr-2.5',
+          showInlineCategorySidebar ? 'pl-0' : 'pl-2.5',
         ].join(' ')}
         style={{
-          left: categorySidebarWidth,
-          touchAction: 'none',
+          gridTemplateColumns,
+          gridTemplateRows: 'minmax(0, 1fr)',
         }}
       >
-        <div
-          className={[
-            'mx-auto h-full w-px transition',
-            categorySidebarResizing
-              ? 'bg-teal-400 shadow-[0_0_0_3px_rgba(45,212,191,0.16)]'
-              : 'bg-slate-200 hover:bg-teal-300 dark:bg-white/10 dark:hover:bg-teal-300/60',
-          ].join(' ')}
-        />
+        {showInlineCategorySidebar ? (
+          <div data-tour="library-sidebar" className="h-full min-h-0 overflow-hidden">
+            <LiteratureCategorySidebar
+              categories={flatCategories}
+              selectedCategoryId={selectedCategoryId}
+              tags={tags}
+              selectedTagId={selectedTagId}
+              onSelectTag={(tagId) => {
+                setSelectedTagId(tagId);
+                setError('');
+                if (tagId) setSelectedCategoryId(categories.find((category) => category.systemKey === 'all')?.id ?? null);
+              }}
+              onCreateCategory={handleCreateCategory}
+              onSelectCategory={handleSelectCategory}
+              onRenameCategory={handleRenameCategory}
+              onDeleteCategory={handleDeleteCategory}
+              onCategoryMove={(categoryId, parentId) => void handleMoveCategory(categoryId, parentId)}
+              externalDragOverCategoryId={paperDragOverCategoryId}
+              onCategoryDrop={(event, category) => void handleCategoryDrop(event, category)}
+            />
+          </div>
+        ) : null}
+
+        <div data-tour="paper-list" className="h-full min-h-0 overflow-hidden">
+          <LiteraturePaperList
+            loading={loading}
+            working={working}
+            papers={papers}
+            tags={tags}
+            userCategories={userCategories}
+            selectedTagId={selectedTagId}
+            paperStatuses={paperStatuses}
+            showReadingHeatmap={showReadingHeatmap}
+            selectedPaper={selectedPaper}
+            selectedPaperIds={selectedPaperIds}
+            searchQuery={searchQuery}
+            searchInputRef={searchInputRef}
+            titleDisplayMode={titleDisplayMode}
+            sortBy={paperSort.sortBy}
+            sortDirection={paperSort.sortDirection}
+            error={error}
+            onSearchQueryChange={setSearchQuery}
+            onTitleDisplayModeChange={setTitleDisplayMode}
+            onTagChange={(tagId) => {
+              setSelectedTagId(tagId);
+              setError('');
+              if (tagId) setSelectedCategoryId(categories.find((category) => category.systemKey === 'all')?.id ?? null);
+            }}
+            onSortChange={(sortBy, sortDirection) => setPaperSort({ sortBy, sortDirection })}
+            onImportPdfs={() => void handleImportPdfs()}
+            onRefresh={() => void refreshAll()}
+            onSelectPaper={(paperId) => {
+              setSelectedPaperId(paperId);
+              if (!showInlineDetailsPanel && !isCompactLayout) {
+                setDetailsDrawerOpen(true);
+              }
+            }}
+            onToggleMultiSelectPaper={handleToggleMultiSelectPaper}
+            onClearMultiSelect={() => setSelectedPaperIds([])}
+            onBatchFavorite={(ids) => void handleBatchFavorite(ids)}
+            onBatchAssignCategory={(ids, catId) => void handleBatchAssignCategory(ids, catId)}
+            onBatchTranslate={onTranslatePaper ? handleBatchTranslate : undefined}
+            onBatchDelete={(ids) => void handleBatchDelete(ids)}
+            onOpenPaper={onOpenPaper}
+            onPaperDragStart={handlePaperDragStart}
+            onPaperReorder={(draggedPaperId, targetPaperId, placement) =>
+              void handlePaperReorder(draggedPaperId, targetPaperId, placement)
+            }
+            onPaperDropOnCategory={handlePaperDropOnCategory}
+            onPaperPointerDragOverCategory={setPaperDragOverCategoryId}
+            onPaperContextMenu={handlePaperContextMenu}
+          />
+        </div>
+
+        {showInlineCategorySidebar ? (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={l('拖动调整侧栏宽度', 'Drag to resize sidebar')}
+            title={l('拖动调整侧栏宽度', 'Drag to resize sidebar')}
+            onPointerDown={handleStartCategorySidebarResize}
+            onDoubleClick={() => setCategorySidebarWidth(220)}
+            className="group absolute bottom-0 top-0 z-40 w-3 -translate-x-1/2 cursor-col-resize touch-none"
+            style={{
+              left: effectiveCategoryWidth + 5,
+              touchAction: 'none',
+            }}
+          >
+            <div
+              className={[
+                'mx-auto my-3 h-[calc(100%-24px)] w-[2px] rounded-full transition-colors duration-[180ms]',
+                categorySidebarResizing
+                  ? 'bg-[var(--pq-accent)]'
+                  : 'bg-transparent group-hover:bg-[var(--pq-accent-border-strong)]',
+              ].join(' ')}
+            />
+          </div>
+        ) : null}
+
+        {showInlineDetailsPanel ? (
+          <div data-tour="ai-summary" className="h-full min-h-0 overflow-hidden">
+            <LiteraturePaperDetails
+              selectedPaper={selectedPaper}
+              paperStatus={selectedPaper ? paperStatuses[selectedPaper.id] ?? null : null}
+              titleDisplayMode={titleDisplayMode}
+              onTranslateTitle={demoMode ? undefined : onTranslateTitle}
+              saving={paperSaving}
+              onOpenPaper={onOpenPaper}
+              onSavePaper={(request) => void handleSavePaper(request)}
+              actionState={selectedPaper ? paperActionStates[selectedPaper.id] ?? null : null}
+              onRunMineruParse={onRunMineruParse}
+              onTranslatePaper={onTranslatePaper}
+              onGenerateSummary={onGenerateSummary}
+            />
+          </div>
+        ) : null}
+
+        {showInlineDetailsPanel ? (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={l('拖动调整检查器宽度', 'Drag to resize inspector')}
+            title={l('拖动调整检查器宽度', 'Drag to resize inspector')}
+            onPointerDown={handleStartDetailsPanelResize}
+            onDoubleClick={() => setDetailsPanelWidth(336)}
+            className="group absolute bottom-0 top-0 z-40 w-3 translate-x-1/2 cursor-col-resize touch-none"
+            style={{
+              right: effectiveDetailsWidth + 15,
+              touchAction: 'none',
+            }}
+          >
+            <div
+              className={[
+                'mx-auto my-3 h-[calc(100%-24px)] w-[2px] rounded-full transition-colors duration-[180ms]',
+                detailsPanelResizing
+                  ? 'bg-[var(--pq-accent)]'
+                  : 'bg-transparent group-hover:bg-[var(--pq-accent-border-strong)]',
+              ].join(' ')}
+            />
+          </div>
+        ) : null}
       </div>
 
-      <div data-tour="ai-summary" className="h-full min-h-0 overflow-hidden">
-        <LiteraturePaperDetails
-          selectedPaper={selectedPaper}
-          showTranslatedTitles={showTranslatedTitles}
-          onTranslateTitle={demoMode ? undefined : onTranslateTitle}
-          saving={paperSaving}
-          onOpenPaper={onOpenPaper}
-          onSavePaper={(request) => void handleSavePaper(request)}
-          actionState={selectedPaper ? paperActionStates[selectedPaper.id] ?? null : null}
-          onRunMineruParse={onRunMineruParse}
-          onTranslatePaper={onTranslatePaper}
-          onGenerateSummary={onGenerateSummary}
-        />
-      </div>
+      <footer className="flex h-[26px] shrink-0 items-center justify-between gap-4 px-3.5 text-[11px] text-[var(--pq-text-faint)] select-none">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="inline-flex shrink-0 items-center gap-1.5">
+            <span
+              className={[
+                'h-1.5 w-1.5 rounded-full',
+                error ? 'bg-[var(--pq-error)]' : 'bg-[var(--pq-accent)]',
+              ].join(' ')}
+            />
+            <span className="truncate max-w-[200px]">
+              {error || statusMessage || l('文献库就绪', 'Library ready')}
+            </span>
+          </span>
+          <span className="opacity-40">·</span>
+          <span className="shrink-0 tabular-nums">
+            {l(`${papers.length} / ${totalLibraryCount} 篇文献`, `${papers.length} / ${totalLibraryCount} papers`)}
+          </span>
+          {selectedPaperPath && selectedPaperFileName ? (
+            <>
+              <span className="hidden opacity-40 sm:inline">·</span>
+              <button
+                type="button"
+                onClick={() => void handleCopySelectedPath(selectedPaperPath)}
+                title={l(`点击复制路径：${selectedPaperPath}`, `Click to copy path: ${selectedPaperPath}`)}
+                className="hidden min-w-0 max-w-[320px] truncate rounded-full px-1.5 py-0.5 font-mono text-[10.5px] transition hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text-muted)] sm:inline-block"
+              >
+                {copiedPath ? l('已复制文件路径', 'Path copied') : selectedPaperFileName}
+              </button>
+            </>
+          ) : null}
+        </div>
 
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={l('拖动调整详情面板宽度', 'Drag to resize the details panel')}
-        title={l('拖动调整详情面板宽度', 'Drag to resize the details panel')}
-        onPointerDown={handleStartDetailsPanelResize}
-        onDoubleClick={() => setDetailsPanelWidth(DETAILS_PANEL_DEFAULT_WIDTH)}
-        className={[
-          'absolute bottom-0 top-0 z-40 w-4 -translate-x-1/2 cursor-col-resize touch-none',
-          detailsPanelResizing ? 'bg-teal-400/10' : 'bg-transparent hover:bg-teal-400/[0.04]',
-        ].join(' ')}
-        style={{
-          right: detailsPanelWidth - 1,
-          touchAction: 'none',
-        }}
-      >
+        <div className="hidden shrink-0 items-center gap-2.5 text-[10.5px] opacity-80 lg:flex">
+          <span>{l('↑↓ 切换', '↑↓ Move')}</span>
+          <span>{l('↵ 阅读', '↵ Open')}</span>
+          <span>{l('[ 侧栏', '[ Sidebar')}</span>
+          <span>{l('] 检查器', '] Inspector')}</span>
+        </div>
+      </footer>
+
+      {!showInlineCategorySidebar && categoryDrawerOpen ? (
         <div
-          className={[
-            'mx-auto h-full w-px transition',
-            detailsPanelResizing
-              ? 'bg-teal-400 shadow-[0_0_0_3px_rgba(45,212,191,0.16)]'
-              : 'bg-slate-200 hover:bg-teal-300 dark:bg-white/10 dark:hover:bg-teal-300/60',
-          ].join(' ')}
-        />
-      </div>
+          className="absolute inset-0 z-50 flex bg-slate-950/20 backdrop-blur-[2px]"
+          onClick={() => setCategoryDrawerOpen(false)}
+        >
+          <div
+            data-tour="library-sidebar"
+            className="h-full w-[min(260px,84%)] overflow-hidden bg-[var(--pq-sidebar)] shadow-[var(--pq-shadow-dialog)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <LiteratureCategorySidebar
+              categories={flatCategories}
+              selectedCategoryId={selectedCategoryId}
+              tags={tags}
+              selectedTagId={selectedTagId}
+              onSelectTag={(tagId) => {
+                setSelectedTagId(tagId);
+                setError('');
+                if (tagId) setSelectedCategoryId(categories.find((category) => category.systemKey === 'all')?.id ?? null);
+                setCategoryDrawerOpen(false);
+              }}
+              onCreateCategory={handleCreateCategory}
+              onSelectCategory={(categoryId) => {
+                handleSelectCategory(categoryId);
+                setCategoryDrawerOpen(false);
+              }}
+              onRenameCategory={handleRenameCategory}
+              onDeleteCategory={handleDeleteCategory}
+              onCategoryMove={(categoryId, parentId) => void handleMoveCategory(categoryId, parentId)}
+              externalDragOverCategoryId={paperDragOverCategoryId}
+              onCategoryDrop={(event, category) => void handleCategoryDrop(event, category)}
+              onClose={() => setCategoryDrawerOpen(false)}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {!showInlineDetailsPanel && detailsDrawerOpen ? (
+        <div
+          className="absolute inset-0 z-50 flex justify-end bg-slate-950/20 p-2 backdrop-blur-[2px]"
+          onClick={() => setDetailsDrawerOpen(false)}
+        >
+          <div
+            data-tour="ai-summary"
+            className="h-full w-[min(360px,92%)] overflow-hidden rounded-[14px] shadow-[var(--pq-shadow-dialog)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <LiteraturePaperDetails
+              selectedPaper={selectedPaper}
+              paperStatus={selectedPaper ? paperStatuses[selectedPaper.id] ?? null : null}
+              titleDisplayMode={titleDisplayMode}
+              onTranslateTitle={demoMode ? undefined : onTranslateTitle}
+              saving={paperSaving}
+              onOpenPaper={onOpenPaper}
+              onSavePaper={(request) => void handleSavePaper(request)}
+              actionState={selectedPaper ? paperActionStates[selectedPaper.id] ?? null : null}
+              onRunMineruParse={onRunMineruParse}
+              onTranslatePaper={onTranslatePaper}
+              onGenerateSummary={onGenerateSummary}
+              onClose={() => setDetailsDrawerOpen(false)}
+            />
+          </div>
+        </div>
+      ) : null}
 
       {dropActive ? (
         <div className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-2xl border-2 border-dashed border-[var(--pq-accent-border-strong)] bg-[var(--pq-accent-bg)] text-center backdrop-blur-[2px]">
@@ -2341,6 +2906,7 @@ export default function LiteratureLibraryView({
         confirmLabel={categoryNameDialog?.mode === 'rename' ? l('保存', 'Save') : l('创建', 'Create')}
         cancelLabel={l('取消', 'Cancel')}
         busy={dialogBusy}
+        validate={validateCategoryName}
         onClose={() => {
           if (!dialogBusy) {
             setCategoryNameDialog(null);

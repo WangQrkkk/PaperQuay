@@ -23,10 +23,12 @@ import {
   RefreshCw,
   Search,
   Send,
+  Sparkles,
   Tags,
   X,
 } from 'lucide-react';
 import { ModelPresetPicker } from '../../components/ModelPresetPicker';
+import { useContainerWidth } from '../../hooks/useContainerWidth';
 import { isImeComposing, useImeSafeTextareaValue } from '../../hooks/useImeSafeTextareaValue';
 import type { LibraryAgentPlan, LibraryAgentRagCitation } from '../../services/libraryAgent';
 import type { LiteraturePaper } from '../../types/library';
@@ -115,14 +117,14 @@ interface AgentWorkspaceViewProps {
 }
 
 const agentIconButtonClass =
-  'pq-icon-button h-9 w-9 border border-[var(--pq-border)] bg-white/60 disabled:opacity-50';
+  'pq-icon-button h-9 w-9 border border-[var(--pq-border)] bg-[var(--pq-surface-1)] disabled:opacity-50';
 const agentHistoryIconButtonClass =
   'pq-icon-button h-8 w-8 border border-transparent bg-transparent text-[var(--pq-text-muted)] hover:border-[var(--pq-border)] hover:bg-[var(--pq-surface-2)] disabled:opacity-50';
-const agentToolbarButtonClass = 'pq-button px-3 py-1.5 text-xs';
-const agentToolbarPrimaryButtonClass = 'pq-button-primary px-3 py-1.5 text-xs';
+const agentToolbarButtonClass = 'pq-button h-8 px-2.5 text-xs';
+const agentToolbarPrimaryButtonClass = 'pq-button-primary h-8 px-2.5 text-xs';
 const agentTagClass = 'pq-chip px-2 py-0.5 text-[11px] font-semibold';
 const agentComposerIconButtonClass =
-  'pq-icon-button h-10 w-10 shrink-0 border border-[var(--pq-border)] bg-white/60 disabled:cursor-not-allowed disabled:opacity-50';
+  'pq-icon-button h-9 w-9 shrink-0 border border-[var(--pq-border)] bg-[var(--pq-surface-1)] disabled:cursor-not-allowed disabled:opacity-50';
 const agentReasoningOptions: Array<{ value: ModelReasoningEffort; labelZh: string; labelEn: string }> = [
   { value: 'auto', labelZh: '自动', labelEn: 'Auto' },
   { value: 'low', labelZh: '低', labelEn: 'Low' },
@@ -237,9 +239,9 @@ function AgentReasoningPicker({
         aria-label={l('选择思考强度', 'Choose reasoning effort')}
         aria-expanded={open}
         className={[
-          'pq-icon-button h-10 w-10 border bg-white/60',
+          'pq-icon-button h-9 w-9 border',
           value === 'auto'
-            ? 'border-[var(--pq-border)] text-slate-400 dark:bg-white/5 dark:text-[var(--pq-text-faint)]'
+            ? 'border-[var(--pq-border)] bg-[var(--pq-surface-1)] text-[var(--pq-text-faint)]'
             : 'border-[var(--pq-accent)] bg-[var(--pq-accent-soft)] text-[var(--pq-accent)]',
         ].join(' ')}
       >
@@ -326,6 +328,9 @@ export default function AgentWorkspaceView({
   sortedHistorySessions,
 }: AgentWorkspaceViewProps) {
   const [paperToolOpen, setPaperToolOpen] = useState(false);
+  const workspaceRootRef = useRef<HTMLDivElement | null>(null);
+  const containerWidth = useContainerWidth(workspaceRootRef, 1280);
+  const isCompactAgent = containerWidth < 780;
   const composerInput = useImeSafeTextareaValue(composerValue, onComposerChange);
   const canSubmitPrompt = !activeSessionRunning && composerInput.value.trim().length > 0;
   const submitCurrentPrompt = useCallback(() => {
@@ -342,25 +347,32 @@ export default function AgentWorkspaceView({
     !activeSessionRunning &&
     !plan;
 
+  const historyDrawerOverlay = isCompactAgent && !historySidebarCollapsed;
+
   return (
-    <div className="pq-saas-scope pq-agent-workspace pq-workspace-surface relative h-full min-h-0 overflow-hidden text-[var(--pq-text)]">
+    <div
+      ref={workspaceRootRef}
+      className="pq-saas-scope pq-agent-workspace pq-workspace-surface relative h-full min-h-0 overflow-hidden text-[var(--pq-text)]"
+    >
       <div className="flex h-full min-h-0 flex-col bg-transparent">
         <main
-          className="grid min-h-0 flex-1 overflow-hidden"
+          className="relative grid min-h-0 flex-1 overflow-hidden"
           style={{
-            gridTemplateColumns: historySidebarCollapsed
-              ? '64px minmax(0,1fr)'
-              : '260px minmax(0,1fr)',
+            gridTemplateColumns: isCompactAgent
+              ? '52px minmax(0, 1fr)'
+              : historySidebarCollapsed
+                ? '56px minmax(0, 1fr)'
+                : 'clamp(228px, 21vw, 272px) minmax(0, 1fr)',
             gridTemplateRows: 'minmax(0, 1fr)',
           }}
         >
           <aside
             ref={historySidebarRef}
             onWheelCapture={handleHistoryWheelCapture}
-            className="pq-agent-pane min-h-0 border-r"
+            className="min-h-0 border-r border-[var(--pq-border-subtle)] bg-[var(--pq-sidebar)]"
           >
-            {historySidebarCollapsed ? (
-              <div className="flex h-full min-h-0 flex-col items-center gap-3 px-2 py-4">
+            {historySidebarCollapsed || isCompactAgent ? (
+              <div className="flex h-full min-h-0 flex-col items-center gap-2.5 px-1.5 py-3">
                 <button
                   type="button"
                   onClick={() => onHistorySidebarCollapsedChange(false)}
@@ -372,7 +384,7 @@ export default function AgentWorkspaceView({
                 <button
                   type="button"
                   onClick={handleNewAgentSession}
-                  className="pq-button-primary h-9 w-9 rounded-full p-0"
+                  className="pq-button-primary h-8 w-8 rounded-full p-0"
                   title={l('新建对话', 'New Chat')}
                 >
                   <Plus className="h-4 w-4" strokeWidth={2} />
@@ -389,10 +401,10 @@ export default function AgentWorkspaceView({
                       className={[
                         'h-2.5 w-2.5 rounded-full transition',
                         session.id === activeSessionId
-                          ? 'bg-[#55a99b] ring-4 ring-[#55a99b]/15'
+                          ? 'bg-[var(--pq-accent)] ring-4 ring-[var(--pq-accent-ring)]'
                           : session.status === 'error'
                             ? 'bg-rose-400 hover:bg-rose-500'
-                            : 'bg-slate-300 hover:bg-slate-400 dark:bg-[var(--pq-surface-3)] dark:hover:bg-[var(--pq-surface-3)]',
+                            : 'bg-[var(--pq-border-strong)] hover:bg-[var(--pq-text-faint)]',
                       ].join(' ')}
                       title={session.title}
                     />
@@ -516,14 +528,14 @@ export default function AgentWorkspaceView({
           <section
             ref={conversationPanelRef}
             onWheelCapture={handleConversationWheelCapture}
-            className={isFreshAgentSession ? 'flex min-h-0 flex-col justify-center px-6 py-10' : 'flex min-h-0 flex-col'}
+            className={isFreshAgentSession ? 'flex min-h-0 flex-col justify-center px-4 py-6 sm:px-6 sm:py-10' : 'flex min-h-0 flex-col'}
           >
             <div
               ref={chatScrollRef}
               data-wheel-scroll-target
-              className={isFreshAgentSession ? 'hidden' : 'min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-5 py-4'}
+              className={isFreshAgentSession ? 'hidden' : 'min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 py-4 sm:px-5'}
             >
-              <div className="mx-auto max-w-5xl space-y-5">
+              <div className="mx-auto max-w-4xl space-y-5">
                 {messages.map((message) =>
                   message.role === 'user' ? (
                     <UserMessageCard key={message.id} message={message} />
@@ -564,14 +576,19 @@ export default function AgentWorkspaceView({
               </div>
             </div>
 
-            <div className={isFreshAgentSession ? 'bg-transparent px-0 py-0' : 'border-t border-[var(--pq-border)] bg-white/62 px-5 py-4 backdrop-blur-xl dark:bg-white/5'}>
-              <div className={isFreshAgentSession ? 'mx-auto w-full max-w-3xl' : 'mx-auto max-w-5xl'}>
+            <div className={isFreshAgentSession ? 'bg-transparent px-0 py-0' : 'border-t border-[var(--pq-border-subtle)] bg-[var(--pq-surface-1)]/92 px-3 py-3 backdrop-blur-xl sm:px-5 sm:py-3.5'}>
+              <div className={isFreshAgentSession ? 'mx-auto w-full max-w-3xl' : 'mx-auto max-w-4xl'}>
                 {isFreshAgentSession ? (
-                  <div className="mb-7 text-center">
-                    <div className="text-2xl font-semibold tracking-tight text-[var(--pq-text)]">PaperQuay Agent</div>
-                    <div className="mt-2 text-sm text-[var(--pq-text-muted)]">
-                      {l('直接提问；需要限定范围时再选择文献。', 'Ask directly; select papers only when you need to limit the scope.')}
+                  <div className="mb-8 flex flex-col items-center text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--pq-accent-soft)] text-[var(--pq-accent)] ring-1 ring-[var(--pq-accent-border)] shadow-[0_10px_28px_-6px_var(--pq-accent-shadow)]">
+                      <Sparkles className="h-6 w-6" strokeWidth={1.8} />
                     </div>
+                    <h1 className="mt-4 text-2xl font-bold tracking-tight text-[var(--pq-text)] sm:text-3xl">
+                      PaperQuay Agent
+                    </h1>
+                    <p className="mt-2 max-w-md text-xs leading-6 text-[var(--pq-text-muted)] sm:text-sm">
+                      {l('直接向你的文献库提问、对比研究方法或批量整理论文；需要限定范围时可随时勾选文献。', 'Ask your research library directly, compare methods, or run batch tasks. Select papers anytime to narrow scope.')}
+                    </p>
                   </div>
                 ) : null}
 
@@ -791,7 +808,7 @@ export default function AgentWorkspaceView({
                                     <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
                                   </span>
                                   <span className="min-w-0 flex-1">
-                                    <span className="truncate text-sm font-semibold text-[var(--pq-text)]">
+                                    <span className="block truncate text-sm font-semibold text-[var(--pq-text)]">
                                       {paper.title}
                                     </span>
                                     <span className="mt-1 block truncate text-xs text-slate-500 dark:text-[var(--pq-text-faint)]">
@@ -845,8 +862,8 @@ export default function AgentWorkspaceView({
                     }
                     placeholder={l('在此处发送消息...', 'Send a message here...')}
                   />
-                  <div className="mt-3 flex flex-nowrap items-end justify-between gap-3">
-                    <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={onSelectImageAttachments}
@@ -885,10 +902,10 @@ export default function AgentWorkspaceView({
                         title={agentRagEnabled ? l('关闭 RAG', 'Disable RAG') : l('开启 RAG', 'Enable RAG')}
                         aria-label={agentRagEnabled ? l('关闭 RAG', 'Disable RAG') : l('开启 RAG', 'Enable RAG')}
                         className={[
-                          'pq-icon-button relative h-10 w-10 shrink-0 border transition',
+                          'pq-icon-button relative h-9 w-9 shrink-0 border transition',
                           agentRagEnabled
-                            ? 'border-emerald-300 bg-emerald-50 text-emerald-700 shadow-[0_0_0_3px_rgba(16,185,129,0.12)] dark:border-emerald-400/40 dark:bg-emerald-400/12 dark:text-emerald-200'
-                            : 'border-[var(--pq-border)] bg-white/60 text-slate-400 dark:bg-white/5 dark:text-[var(--pq-text-faint)]',
+                            ? 'border-emerald-500/35 bg-[var(--pq-success-bg)] text-[var(--pq-success)]'
+                            : 'border-[var(--pq-border)] bg-[var(--pq-surface-1)] text-[var(--pq-text-faint)]',
                         ].join(' ')}
                       >
                         <Database className="h-4 w-4" strokeWidth={1.8} />
@@ -899,10 +916,10 @@ export default function AgentWorkspaceView({
                         title={l('选择文献范围', 'Select paper scope')}
                         aria-label={l('选择文献范围', 'Select paper scope')}
                         className={[
-                          'pq-icon-button h-10 shrink-0 gap-2 border px-3 text-xs font-semibold',
+                          'pq-icon-button h-9 shrink-0 gap-1.5 border px-2.5 text-xs font-semibold',
                           selectedPaperIds.size > 0 || paperToolOpen
                             ? 'border-[var(--pq-accent)] bg-[var(--pq-accent-soft)] text-[var(--pq-accent)]'
-                            : 'border-[var(--pq-border)] bg-white/60',
+                            : 'border-[var(--pq-border)] bg-[var(--pq-surface-1)]',
                         ].join(' ')}
                       >
                         <BookOpen className="h-4 w-4" strokeWidth={1.8} />
@@ -927,7 +944,7 @@ export default function AgentWorkspaceView({
                     <button
                       type="submit"
                       disabled={!canSubmitPrompt}
-                      className="pq-button-primary h-11 shrink-0 px-5 text-sm disabled:opacity-50"
+                      className="pq-button-primary h-9 shrink-0 px-4 text-sm disabled:opacity-50"
                     >
                       {activeSessionRunning ? (
                         <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} />
@@ -938,9 +955,96 @@ export default function AgentWorkspaceView({
                     </button>
                   </div>
                 </form>
+
+                {isFreshAgentSession && promptSuggestions.length > 0 ? (
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    {promptSuggestions.map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() => {
+                          onComposerChange(suggestion);
+                          setStatusMessage(
+                            l(
+                              '已填入示例指令，可直接发送或继续编辑。',
+                              'Example instruction inserted. Send it directly or keep editing.',
+                            ),
+                          );
+                        }}
+                        className="rounded-full border border-[var(--pq-border)] bg-[var(--pq-surface-2)]/80 px-3.5 py-1.5 text-xs font-medium text-[var(--pq-text-muted)] transition hover:border-[var(--pq-accent-border)] hover:bg-[var(--pq-accent-soft)] hover:text-[var(--pq-accent)]"
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             </div>
           </section>
+
+          {historyDrawerOverlay ? (
+            <div
+              className="absolute inset-0 z-40 flex bg-black/30 backdrop-blur-[2px]"
+              onClick={() => onHistorySidebarCollapsedChange(true)}
+            >
+              <div
+                className="flex h-full w-[min(276px,84%)] flex-col overflow-hidden border-r border-[var(--pq-border)] bg-[var(--pq-surface-1)] shadow-[var(--pq-shadow-dialog)]"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="border-b border-[var(--pq-border-subtle)] px-3 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="truncate px-1 text-sm font-semibold text-[var(--pq-text)]">
+                      {l('对话', 'Chats')}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onHistorySidebarCollapsedChange(true)}
+                      className={agentHistoryIconButtonClass}
+                      title={l('折叠历史记录', 'Collapse History')}
+                    >
+                      <PanelLeftClose className="h-4 w-4" strokeWidth={1.8} />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleNewAgentSession();
+                      onHistorySidebarCollapsedChange(true);
+                    }}
+                    className="mt-2.5 flex h-9 w-full items-center gap-2 rounded-[var(--pq-radius-sm)] px-2.5 text-left text-sm font-medium text-[var(--pq-text)] transition hover:bg-[var(--pq-surface-2)]"
+                  >
+                    <Plus className="h-4 w-4 shrink-0 text-[var(--pq-text-muted)]" strokeWidth={2} />
+                    <span className="truncate">{l('新对话', 'New Chat')}</span>
+                  </button>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+                  <div className="space-y-0.5">
+                    {sortedHistorySessions.map((session) => (
+                      <button
+                        key={session.id}
+                        type="button"
+                        onClick={() => {
+                          handleOpenHistorySession(session);
+                          onHistorySidebarCollapsedChange(true);
+                        }}
+                        className={[
+                          'relative block w-full rounded-[var(--pq-radius-sm)] px-2.5 py-2 text-left transition',
+                          session.id === activeSessionId
+                            ? 'bg-[var(--pq-surface-2)] font-semibold text-[var(--pq-text)]'
+                            : 'text-[var(--pq-text-muted)] hover:bg-[var(--pq-surface-2)] hover:text-[var(--pq-text)]',
+                        ].join(' ')}
+                      >
+                        <span className="block truncate text-sm">{session.title}</span>
+                        <span className="mt-0.5 block truncate text-[11px] text-[var(--pq-text-faint)]">
+                          {formatHistoryTime(session.updatedAt)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
         </main>
       </div>

@@ -1,4 +1,4 @@
-import { Bot, FileText, Library, NotebookText, X } from 'lucide-react';
+import { BookOpenCheck, Bot, FileText, GitBranch, Library, NotebookText, X } from 'lucide-react';
 import type { DragEvent, MouseEvent } from 'react';
 import { useLocaleText } from '../../i18n/uiLanguage';
 import type { AppTab } from '../../stores/useTabsStore';
@@ -41,9 +41,13 @@ function TabItem({
       ? Library
       : tab.type === 'agent'
         ? Bot
-        : tab.type === 'notes' || tab.type === 'note'
-          ? NotebookText
-          : FileText;
+        : tab.type === 'review'
+          ? BookOpenCheck
+          : tab.type === 'graph'
+            ? GitBranch
+            : tab.type === 'notes' || tab.type === 'note'
+              ? NotebookText
+              : FileText;
   const closable = tab.type !== 'library';
   const isHomeTab = tab.type === 'library';
 
@@ -70,20 +74,23 @@ function TabItem({
       onDrop={(event) => onDrop(event, tab.id)}
       onDragEnd={onDragEnd}
       onContextMenu={(event) => onContextMenu(event, tab)}
+      title={tab.title}
       className={cn(
-        'group relative mr-1 flex h-8 min-w-0 cursor-default items-center gap-2 rounded-t-[var(--pq-radius-sm)] border px-3 text-[13px] transition',
-        isHomeTab ? 'w-[164px] flex-none' : 'min-w-[128px] max-w-[220px] flex-1 basis-0',
+        'group relative flex h-[30px] min-w-0 shrink-0 cursor-default items-center gap-1.5 rounded-full px-3 text-[12.5px] transition-all duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)]',
+        isHomeTab
+          ? 'w-auto max-w-[144px]'
+          : 'w-auto max-w-[188px]',
         dragging ? 'opacity-45' : '',
         active
-          ? 'border-[var(--pq-border)] border-b-[var(--pq-surface-1)] bg-[var(--pq-surface-1)] text-[var(--pq-text)] shadow-[0_1px_0_rgba(255,255,255,0.64)_inset]'
-          : 'border-transparent bg-transparent text-[var(--pq-text-muted)] hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]',
+          ? 'bg-[var(--pq-surface-1)] font-semibold text-[var(--pq-text)] shadow-[var(--pq-shadow-sm)]'
+          : 'bg-transparent text-[var(--pq-text-muted)] hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)]',
       )}
     >
       {dropPosition === 'before' ? (
-        <span className="pointer-events-none absolute -left-0.5 bottom-1 top-1 w-0.5 rounded-full bg-[var(--pq-accent)]" />
+        <span className="pointer-events-none absolute -left-0.5 bottom-1.5 top-1.5 w-0.5 rounded-full bg-[var(--pq-accent)]" />
       ) : null}
       {dropPosition === 'after' ? (
-        <span className="pointer-events-none absolute -right-0.5 bottom-1 top-1 w-0.5 rounded-full bg-[var(--pq-accent)]" />
+        <span className="pointer-events-none absolute -right-0.5 bottom-1.5 top-1.5 w-0.5 rounded-full bg-[var(--pq-accent)]" />
       ) : null}
       <span
         className={cn(

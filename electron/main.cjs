@@ -37,13 +37,13 @@ function createWindow() {
   const mainWindow = new BrowserWindow({
     width: 1440,
     height: 920,
-    minWidth: 1040,
-    minHeight: 720,
+    minWidth: 640,
+    minHeight: 480,
     title: 'PaperQuay',
     frame: false,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
     icon: getAppIconPath(),
-    backgroundColor: '#eef2f8',
+    backgroundColor: '#fafaf9',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -54,8 +54,18 @@ function createWindow() {
     },
   });
 
-  mainWindow.once('ready-to-show', () => {
+  const showMainWindow = () => {
+    if (mainWindow.isDestroyed() || mainWindow.isVisible()) {
+      return;
+    }
+
     mainWindow.show();
+    mainWindow.focus();
+  };
+
+  mainWindow.once('ready-to-show', showMainWindow);
+  mainWindow.webContents.once('did-finish-load', () => {
+    setTimeout(showMainWindow, 300);
   });
 
   if (isDev) {

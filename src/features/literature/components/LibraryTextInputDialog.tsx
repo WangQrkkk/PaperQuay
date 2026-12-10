@@ -12,6 +12,7 @@ interface LibraryTextInputDialogProps {
   confirmLabel: string;
   cancelLabel: string;
   busy?: boolean;
+  validate?: (trimmedValue: string) => string | null;
   onClose: () => void;
   onSubmit: (value: string) => void;
 }
@@ -27,6 +28,7 @@ export default function LibraryTextInputDialog({
   confirmLabel,
   cancelLabel,
   busy = false,
+  validate,
   onClose,
   onSubmit,
 }: LibraryTextInputDialogProps) {
@@ -51,17 +53,29 @@ export default function LibraryTextInputDialog({
   }
 
   const trimmedValue = value.trim();
+  const validationError = trimmedValue && validate ? validate(trimmedValue) : null;
+  const canSubmit = Boolean(trimmedValue) && !validationError && !busy;
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/28 px-4 backdrop-blur-[2px] dark:bg-black/45">
-      <div className="pq-card w-full max-w-md p-5">
+    <div
+      className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/28 px-4 backdrop-blur-[2px] dark:bg-black/45"
+      onMouseDown={() => {
+        if (!busy) {
+          onClose();
+        }
+      }}
+    >
+      <div
+        className="pq-floating-canvas w-full max-w-md p-5 shadow-[var(--pq-shadow-dialog)]"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold text-[var(--pq-text)]">
+            <h2 className="text-base font-semibold text-[var(--pq-text)]">
               {title}
             </h2>
             {description ? (
-              <p className="mt-2 text-sm leading-6 text-[var(--pq-text-muted)]">
+              <p className="mt-1.5 text-[13px] leading-5 text-[var(--pq-text-muted)]">
                 {description}
               </p>
             ) : null}
@@ -70,14 +84,14 @@ export default function LibraryTextInputDialog({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="pq-icon-button h-9 w-9 shrink-0 disabled:opacity-60"
+            className="pq-icon-button h-8 w-8 shrink-0 disabled:opacity-60"
           >
             <X className="h-4 w-4" strokeWidth={1.9} />
           </button>
         </div>
 
-        <label className="mt-5 block">
-          <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-[#8d8d8d]">
+        <label className="mt-4 block">
+          <span className="mb-1.5 block text-xs font-medium text-[var(--pq-text-muted)]">
             {label}
           </span>
           <input
@@ -85,18 +99,27 @@ export default function LibraryTextInputDialog({
             value={value}
             placeholder={placeholder}
             list={suggestions?.length ? suggestionsId : undefined}
+            aria-invalid={Boolean(validationError)}
             onChange={(event) => setValue(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Escape') {
+              if (event.key === 'Escape' && !busy) {
                 onClose();
               }
 
-              if (event.key === 'Enter' && trimmedValue) {
+              if (event.key === 'Enter' && canSubmit) {
                 onSubmit(trimmedValue);
               }
             }}
-            className="pq-input h-11 w-full px-3 text-sm placeholder:text-[var(--pq-text-faint)]"
+            className={[
+              'pq-input h-10 w-full rounded-[12px] px-3 text-sm placeholder:text-[var(--pq-text-faint)]',
+              validationError ? 'border-[var(--pq-error)] focus:border-[var(--pq-error)]' : '',
+            ].join(' ')}
           />
+          {validationError ? (
+            <p role="alert" className="mt-1.5 text-xs font-medium text-[var(--pq-error)]">
+              {validationError}
+            </p>
+          ) : null}
           {suggestions?.length ? (
             <datalist id={suggestionsId}>
               {suggestions.map((suggestion) => <option key={suggestion} value={suggestion} />)}
@@ -109,15 +132,19 @@ export default function LibraryTextInputDialog({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="pq-button px-4 py-2.5 text-sm disabled:opacity-60"
+            className="inline-flex h-9 items-center rounded-full px-4 text-xs font-medium text-[var(--pq-text-muted)] transition hover:bg-[var(--pq-hover)] hover:text-[var(--pq-text)] disabled:opacity-60"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
-            onClick={() => onSubmit(trimmedValue)}
-            disabled={busy || !trimmedValue}
-            className="pq-button-primary px-4 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+            onClick={() => {
+              if (canSubmit) {
+                onSubmit(trimmedValue);
+              }
+            }}
+            disabled={!canSubmit}
+            className="pq-button-primary h-9 px-5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
           >
             {confirmLabel}
           </button>

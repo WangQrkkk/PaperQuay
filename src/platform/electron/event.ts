@@ -8,7 +8,7 @@ export async function listen<T>(
   handler: (event: Event<T>) => void,
 ): Promise<() => void> {
   if (!window.paperquay?.listen) {
-    throw new Error('PaperQuay Electron event bridge is not available');
+    return () => {};
   }
 
   return window.paperquay.listen<T>(eventName, handler);

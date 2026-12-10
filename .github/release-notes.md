@@ -14,16 +14,14 @@ Download the native installer for your operating system from the Assets section 
 
 ## Highlights
 
-- Per-paper AI conversations now survive app restarts. The active session and preset are restored, and tab switches or app shutdown flush pending history without replacing it with an empty session.
-- Full-document translations now persist reliably across restarts, including when a custom MinerU cache directory is used. Cache writes are serialized and atomic, and storage failures are shown instead of being silently ignored.
-- WebDAV backup is substantially more reliable: Nutstore-friendly request pacing, `Retry-After` handling, transient-error retries, streamed uploads, adaptive timeouts, detailed failed-object reporting, progress updates, and cleanup of temporary snapshots.
-- Review Word export now supports editable OMML equations, localized Chinese/English headings, correct first-line indentation, richer references, missing-image fallbacks, and figures placed alongside relevant model-generated content.
-- Review generation now keeps completed sections when another writing task fails, reports failed tasks individually, and processes the full queued workload before offering resume.
+- **Refined Minimalist Desktop UI & Responsive Layout**: Rebuilt PaperQuay with a cohesive brand-teal (`#0D9488`) visual system across light and dark modes, featuring a unified 42px top bar, floating `14px`-rounded workspace & inspector cards, pill segmented controls (`Original / Bilingual / Translated`), borderless ghost triggers, compact 3-column horizontal AI pipeline, 24-segment pill reading heatmap, auto-saving quick notes, a 26px status bar with keyboard shortcuts (`Ctrl+K`, `/`, `↑↓`, `Enter`, `[`, `]`), and responsive support down to `640×480`.
+- **Built-in Free Microsoft Translate (Zotero-style, No API Key)**: Added Microsoft Edge free translation support for full-document translation, block retranslation, PDF/text selection translation, and paper title translation—with automatic LaTeX formula & code protection and an independent engine toggle + live test button in Settings → Translation.
+- **Auto-Translate Titles on Import**: Automatically translates newly imported PDF and Zotero paper titles in the background (enabled by default, configurable in Settings → Translation) to seamlessly power Original / Bilingual / Translated library views.
+- **Smoother Reading & Library Interactions**: Fixed unexpected PDF/block viewport scrolling when opening paragraph or selection translation popovers; added frontend & backend duplicate category name validation; and added floating drag preview cards and insertion indicators when dragging papers or categories.
 
 ## Notes
 
-- AI features require your own compatible model endpoint and API key in Settings.
-- WebDAV has no universal cross-provider byte-range resume protocol. PaperQuay now streams files and retries at object level so interrupted jobs can continue without re-uploading completed objects on the next backup.
+- Microsoft Free Translate works out of the box without an API key; AI Overview, QA, Review, and OpenAI-compatible translation still use your configured model endpoint and API key in Settings.
 - Release assets are generated automatically by GitHub Actions.
 
 ---
@@ -44,14 +42,12 @@ PaperQuay 是一个开源 AI 论文工作台，覆盖文献管理、PDF 阅读�
 
 ## 本次更新
 
-- 文献问答会话现在会按论文持久化保存，重启软件后可恢复当前会话、历史对话和预设；切换标签页或退出时会及时落盘，不再被空白“新对话”覆盖。
-- 全文翻译结果可在重启后可靠恢复，包括使用自定义 MinerU 缓存目录的场景；缓存改为串行原子写入，读写失败会明确提示，不再静默丢失。
-- WebDAV 备份可靠性显著提升：针对坚果云限制进行请求节流，支持 `Retry-After`、瞬时错误重试、流式上传、自适应超时、失败对象与服务端响应明细、进度反馈，以及异常后的临时快照清理。
-- 综述 Word 导出支持可编辑 OMML 公式、中英文节标题、正确首行缩进、更完整的参考文献信息、缺图容错，并可把图片插入模型生成的相关正文位置。
-- 综述生成任务不再因单项失败而中止队列；已完成章节会保留，失败任务会单独上报，全部排队任务处理后仍可继续生成。
+- **全新极简桌面 UI 与全尺寸响应式适配**：全面升级浅/深色品牌深青绿（`#0D9488`）设计令牌，采用 42px 一体化顶栏、悬浮圆角主画布与检查器卡片、「原标题 / 双语 / 译文」滑动分段器、无边框幽灵筛选/排序、1 行 3 列水平 AI 处理流水线、24 段细胶囊阅读热力图、自动保存随手笔记、26px 底部状态栏与快捷键（`Ctrl+K`、`/`、`↑↓`、`Enter`、`[`、`]`），并支持最小 `640×480` 窗口自适应。
+- **内置微软免费翻译（类似 Zotero，免 API Key）**：接入微软 Edge 免费批量翻译接口，支持全文翻译、单块重译、划词翻译与标题翻译，内置 LaTeX 公式与代码自动保护；可在「设置 → 翻译」独立切换微软免费翻译或 AI 大模型，并提供一键连通测试。
+- **导入文献自动翻译标题**：新增本地 PDF 或同步 Zotero 文献后，后台自动批量生成译名并与文库「原标题 / 双语 / 译文」联动（默认开启，可在「设置 → 翻译」开关）。
+- **阅读与文库交互修复**：修复阅读时点击文段或划词弹出译文导致页面意外跳动的问题；新增前后端同级分类防重名校验；新增拖拽文献归类/排序时的跟随鼠标悬浮预览卡片与高亮落点指示。
 
 ## 备注
 
-- AI 功能需要在设置中自行配置兼容模型接口和 API Key。
-- WebDAV 没有跨服务商统一的分块断点续传协议。本版本采用流式上传与对象级重试，后续备份可跳过已完成且未变化的对象。
+- 微软免费翻译开箱即用，无需 API Key；AI 概览、问答、综述和自定义大模型翻译仍可在设置中配置兼容接口使用。
 - Release 资源由 GitHub Actions 自动生成。

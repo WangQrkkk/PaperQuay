@@ -1,10 +1,8 @@
-import { useMemo } from 'react';
-import { BarChart3, Clock3 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useLocaleText } from '../../../i18n/uiLanguage';
 import type { PdfReadingHeatmap } from '../../../types/reader';
 import {
   formatReadingDuration,
-  getReadingHeatColor,
   getReadingHeatStrength,
 } from '../../pdf/pdfReadingHeatmap';
 import {
@@ -16,93 +14,103 @@ interface LiteratureReadingTimeChartProps {
   heatmap: PdfReadingHeatmap | null;
 }
 
-function formatLastReadTime(value: number, l: <T>(zh: T, en: T) => T) {
-  if (!Number.isFinite(value) || value <= 0) {
-    return l('暂无记录', 'No record');
+function getTealBarStyle(value: number, maxBarMs: number): { color: string; opacity: number } {
+  if (value <= 0 || maxBarMs <= 0) {
+    return { color: 'var(--pq-accent)', opacity: 0.2 };
   }
 
-  return new Date(value).toLocaleString();
+  const ratio = Math.min(1, Math.max(0, value / maxBarMs));
+  const strength = Math.max(ratio, getReadingHeatStrength(value));
+
+  if (strength >= 0.72) {
+    return { color: '#0d9488', opacity: 0.96 };
+  }
+  if (strength >= 0.4) {
+    return { color: '#14b8a6', opacity: 0.88 };
+  }
+  return { color: '#5eead4', opacity: 0.85 };
 }
 
 export default function LiteratureReadingTimeChart({
   heatmap,
 }: LiteratureReadingTimeChartProps) {
   const l = useLocaleText();
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const bars = useMemo(() => aggregateReadingTimeChartBins(heatmap), [heatmap]);
   const maxBarMs = useMemo(() => Math.max(0, ...bars), [bars]);
   const totalMs = heatmap?.totalMs ?? 0;
   const activeBarCount = bars.filter((value) => value > 0).length;
   const hasReadingTime = totalMs > 0 && maxBarMs > 0;
+  const hoveredValue = hoveredIndex !== null ? bars[hoveredIndex] ?? 0 : null;
 
   return (
-    <section className="pq-card p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400 dark:text-[#8d8d8d]">
-            <Clock3 className="h-3.5 w-3.5" strokeWidth={2} />
-            {l('阅读时间图', 'Reading Time')}
-          </div>
-          <div className="mt-2 text-2xl font-semibold tabular-nums text-slate-900 dark:text-[#f3f3f3]">
+    <section>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-[12px] font-medium text-[var(--pq-text-muted)]">
+          {l('阅读热力', 'Reading Heatmap')}
+        </span>
+        <span className="text-[11.5px] tabular-nums text-[var(--pq-text-faint)]">
+          {l(
+            `活跃 ${activeBarCount}/${READING_TIME_CHART_BAR_COUNT} 区段`,
+            `${activeBarCount}/${READING_TIME_CHART_BAR_COUNT} active`,
+          )}
+        </span>
+      </div>
+
+      <div className="pq-soft-block px-3.5 py-3.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="text-[20px] font-semibold tracking-tight tabular-nums text-[var(--pq-text)]">
             {formatReadingDuration(totalMs)}
           </div>
+          <span className="text-[11px] tabular-nums text-[var(--pq-text-faint)]">
+            {hoveredIndex !== null && hoveredValue !== null
+              ? l(
+                  `区段 ${hoveredIndex + 1}/${READING_TIME_CHART_BAR_COUNT} · ${formatReadingDuration(hoveredValue)}`,
+                  `Seg ${hoveredIndex + 1}/${READING_TIME_CHART_BAR_COUNT} · ${formatReadingDuration(hoveredValue)}`,
+                )
+              : l(`${READING_TIME_CHART_BAR_COUNT} 区段分布`, `${READING_TIME_CHART_BAR_COUNT} segments`)}
+          </span>
         </div>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--pq-accent-ring)] bg-[var(--pq-accent-soft)] text-[var(--pq-accent)]">
-          <BarChart3 className="h-5 w-5" strokeWidth={1.9} />
+
+        <div
+          className="mt-3 flex h-[64px] items-end gap-[4px]"
+          onMouseLeave={() => setHoveredIndex(null)}
+        >
+          {bars.map((value, index) => {
+            const ratio = maxBarMs > 0 ? value / maxBarMs : 0;
+            const height = hasReadingTime
+              ? value > 0
+                ? Math.max(10, Math.round(ratio * 58))
+                : 7
+              : 7;
+            const { color, opacity } = getTealBarStyle(value, maxBarMs);
+            const isHovered = hoveredIndex === index;
+
+            return (
+              <div
+                key={`${index}-${value}`}
+                onMouseEnter={() => setHoveredIndex(index)}
+                title={l(
+                  `文档位置 ${index + 1}/${READING_TIME_CHART_BAR_COUNT}：${formatReadingDuration(value)}`,
+                  `Segment ${index + 1}/${READING_TIME_CHART_BAR_COUNT}: ${formatReadingDuration(value)}`,
+                )}
+                className="flex h-full min-w-0 flex-1 items-end justify-center"
+              >
+                <span
+                  className="w-full max-w-[7px] rounded-full transition-all duration-[180ms] ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+                  style={{
+                    height,
+                    backgroundColor: color,
+                    opacity: isHovered ? 1 : opacity,
+                    transform: isHovered ? 'scaleY(1.08)' : undefined,
+                    transformOrigin: 'bottom',
+                  }}
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
-
-      <div className="mt-4 flex h-28 items-end gap-1.5 rounded-xl border border-[var(--pq-border)] bg-white/54 px-3 py-3 dark:bg-white/5">
-        {bars.map((value, index) => {
-          const ratio = maxBarMs > 0 ? value / maxBarMs : 0;
-          const height = hasReadingTime ? Math.max(6, Math.round(ratio * 92)) : 4;
-          const color = getReadingHeatColor(value);
-          const opacity = value > 0 ? 0.82 + getReadingHeatStrength(value) * 0.18 : 0.22;
-
-          return (
-            <span
-              key={`${index}-${value}`}
-              className="min-w-0 flex-1 rounded-t-md transition"
-              style={{
-                height,
-                backgroundColor: color,
-                opacity,
-              }}
-              title={l(
-                `文档位置 ${index + 1}/${READING_TIME_CHART_BAR_COUNT}：${formatReadingDuration(value)}`,
-                `Document position ${index + 1}/${READING_TIME_CHART_BAR_COUNT}: ${formatReadingDuration(value)}`,
-              )}
-            />
-          );
-        })}
-      </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-        <div className="rounded-lg border border-[var(--pq-border)] bg-white/50 px-3 py-2 dark:bg-white/5">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 dark:text-[#8d8d8d]">
-            {l('活跃区段', 'Active Segments')}
-          </div>
-          <div className="mt-1 font-semibold tabular-nums text-slate-700 dark:text-[#e0e0e0]">
-            {activeBarCount}/{READING_TIME_CHART_BAR_COUNT}
-          </div>
-        </div>
-        <div className="rounded-lg border border-[var(--pq-border)] bg-white/50 px-3 py-2 dark:bg-white/5">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400 dark:text-[#8d8d8d]">
-            {l('最后阅读', 'Last Read')}
-          </div>
-          <div className="mt-1 truncate font-semibold text-slate-700 dark:text-[#e0e0e0]">
-            {formatLastReadTime(heatmap?.updatedAt ?? 0, l)}
-          </div>
-        </div>
-      </div>
-
-      {!hasReadingTime ? (
-        <div className="mt-3 rounded-xl border border-dashed border-[var(--pq-border)] bg-white/40 px-3 py-2 text-xs leading-5 text-[var(--pq-text-muted)] dark:bg-white/5">
-          {l(
-            '打开阅读器并停留阅读后，这里会显示各位置累计阅读时间。',
-            'Open the reader and spend time on the PDF to populate this chart.',
-          )}
-        </div>
-      ) : null}
     </section>
   );
 }
