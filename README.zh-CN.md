@@ -42,7 +42,8 @@
   <a href="#已完成功能">已完成功能</a> |
   <a href="#技术架构">技术架构</a> |
   <a href="#zotero-兼容">Zotero 兼容</a> |
-  <a href="#待做计划">待做计划</a>
+  <a href="#待做计划">待做计划</a> |
+  <a href="#作者与维护者">作者与贡献者</a>
 </p>
 
 ---
@@ -190,7 +191,7 @@ Agent 工作区不是普通聊天框，而是面向文献库操作设计。它�
 5. 在左侧创建分类和子分类。
 6. 将文献拖入分类，添加标签，标记收藏，然后打开阅读。
 7. 打开 Notes 工作区，创建富文本笔记、连接相关想法，并把笔记和文献关联起来。
-8. 如需 AI 功能，在设置中配置 OpenAI 兼容接口和模型。
+8. 翻译功能已内置免费微软翻译（含导入后自动译题），开箱即用；如需大模型翻译、论文概览、问答、综述或 Agent 功能，可在设置中配置 OpenAI 兼容接口和模型。
 9. 如需 MinerU 解析，在设置中配置 MinerU API key。
 10. 如果已有 Zotero 文库，可以在设置中选择 Zotero 数据目录并导入分类和 PDF。
 
@@ -225,8 +226,8 @@ PaperQuay 使用 Electron 作为桌面宿主。React 渲染进程通过 IPC 调�
 
 可选外部服务：
 
-- MinerU API key：用于云端 PDF 结构解析。
-- OpenAI 兼容 API key：用于论文概览、翻译、问答和 Agent。
+- MinerU API key：用于云端 PDF 结构解析（本地自部署 MinerU 无需 API Token）。
+- OpenAI 兼容 API key：用于论文概览、大模型翻译、问答、综述和 Agent（内置微软免费翻译免 API Key）。
 - 网络连接：用于 OpenAlex 和 Crossref 元数据补全。
 - 可选 OpenAlex Premium API key 和 `mailto` polite-pool 邮箱：用于更稳定的批量元数据查询。
 

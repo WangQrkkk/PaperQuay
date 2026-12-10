@@ -42,7 +42,8 @@
   <a href="#completed-features">Completed Features</a> |
   <a href="#architecture">Architecture</a> |
   <a href="#zotero-compatibility">Zotero Compatibility</a> |
-  <a href="#todo-roadmap">Todo</a>
+  <a href="#todo-roadmap">Todo</a> |
+  <a href="#author--maintainer">Author & Contributors</a>
 </p>
 
 ---
@@ -190,7 +191,7 @@ These items are implemented in the current desktop app.
 5. Create categories and subcategories from the left sidebar.
 6. Drag papers into categories, add tags, mark favorites, and open papers in the reader.
 7. Open Notes to create rich-text notes, link related ideas, and connect notes to papers.
-8. Configure an OpenAI-compatible endpoint and model if you want AI features.
+8. Translation works out of the box with built-in free Microsoft translation (including optional auto-translated titles on import); configure an OpenAI-compatible endpoint and model if you want LLM translation, paper overviews, QA, Review, or Agent features.
 9. Configure a MinerU API key if you want MinerU parsing.
 10. Optionally connect a Zotero data directory and import existing Zotero collections and PDFs.
 
@@ -225,8 +226,8 @@ The Notes editor uses the official Tiptap packages and was implemented against t
 
 Optional external services:
 
-- MinerU API key for cloud PDF structure parsing.
-- OpenAI-compatible API key for paper overviews, translation, QA, and agent tasks.
+- MinerU API key for cloud PDF structure parsing (self-hosted/local MinerU endpoints do not require an API token).
+- OpenAI-compatible API key for paper overviews, LLM translation, QA, Review, and agent tasks (free Microsoft translation works without an API key).
 - Internet access for OpenAlex and Crossref metadata enrichment.
 - Optional OpenAlex premium API key and `mailto` polite-pool email for steadier batch metadata lookup.
 
