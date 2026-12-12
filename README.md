@@ -32,6 +32,22 @@
 
 ---
 
+## ❤️ Sponsors
+
+<details open>
+<summary>Click to collapse</summary>
+
+<table>
+<tr>
+<td width="180" align="center"><a href="https://ai.centos.hk/"><img src="./docs/assets/sponsor-xingchen.png" alt="君の星辰" width="96"><br><strong>君の星辰</strong></a></td>
+<td>Thanks to <a href="https://ai.centos.hk/">君の星辰</a> for sponsoring PaperQuay! 君の星辰 is a unified AI model API aggregation and relay platform supporting mainstream global and domestic models across OpenAI, Anthropic (Claude), Google (Gemini), xAI (Grok), DeepSeek, Moonshot (Kimi), Zhipu (GLM), and Qwen. Compatible with OpenAI, Anthropic, and Gemini protocols, it plugs directly into PaperQuay's OpenAI-compatible API settings for LLM translation, paper overviews, Q&amp;A, and Agent workflows. With flexible pay-as-you-go and per-request billing, multiple official and cost-effective channel tiers, multi-route endpoints, and corporate invoicing support, it offers reliable and affordable AI access for both individual users and teams. Visit <a href="https://ai.centos.hk/">ai.centos.hk</a> to get started (documentation at <a href="https://doc.centos.hk/">doc.centos.hk</a>).</td>
+</tr>
+</table>
+
+</details>
+
+---
+
 ## Quick Navigation
 
 <p>
